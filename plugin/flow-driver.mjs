@@ -206,7 +206,11 @@ async function readCredits(cdp) {
         btn.click(); await sleep(900);
         let t=document.body.innerText;
         if(!/Google Flow\\s*点数/.test(t)){ await sleep(800); t=document.body.innerText; }
-        document.body.click(); await sleep(250);
+        document.body.click();
+        const bd=document.querySelector('.cdk-overlay-backdrop');
+        if(bd) bd.click();
+        document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+        await sleep(350);
         return JSON.stringify({text:t});
       }catch(e){return JSON.stringify({err:String(e)})}
     })()`, 12000);
@@ -311,17 +315,32 @@ async function applyImageSettings(cdp, cfg) {
     const cfg=${JSON.stringify({ imageModel: cfg.imageModel, imageAspectRatio: cfg.imageAspectRatio, imageResolution: cfg.imageResolution, imageThinking: cfg.imageThinking, imageCount: cfg.imageCount })};
     const log=[]; const errs=[];
     const isChecked=(t)=>/mat-button-toggle-checked/.test(String(t.className||''));
-    const panelOpen=()=>!!document.querySelector('mat-button-toggle');
+    const panelOpen=()=>[...document.querySelectorAll('mat-button-toggle')].filter(vis).some((e)=>/图片|视频/.test(txt(e.innerText)));
+    async function dismissOverlay(){
+      const bds=[...document.querySelectorAll('.cdk-overlay-backdrop')].filter(vis);
+      for(const bd of bds){ try{ bd.click(); }catch{} }
+      try{ document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})); }catch{}
+      if(bds.length) await sleep(300);
+    }
     async function ensurePanel(){
-      if(!panelOpen()){
+      if(panelOpen()) return true;
+      for(let attempt=0;attempt<3;attempt++){
+        if(attempt>0) await dismissOverlay();
         const tr=document.querySelector('.settings-trigger-button');
         if(!tr) return false;
         tr.click();
         for(let i=0;i<16&&!panelOpen();i++) await sleep(150);
+        if(panelOpen()) return true;
+        await dismissOverlay();
+        await sleep(250);
       }
       return panelOpen();
     }
-    async function closePanel(){ document.body.click(); await sleep(350); }
+    async function closePanel(){
+      document.body.click();
+      await dismissOverlay();
+      await sleep(300);
+    }
     async function waitSel(sel, pred, tries=20, gap=150){
       for(let i=0;i<tries;i++){
         const els=[...document.querySelectorAll(sel)].filter(vis);
