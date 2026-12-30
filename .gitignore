@@ -1,0 +1,16 @@
+# Local runtime data
+node_modules/
+*.log
+config.json
+history.json
+runs.json
+project.json
+project.old.json
+output/
+state.json
+
+# OS / editor
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/
