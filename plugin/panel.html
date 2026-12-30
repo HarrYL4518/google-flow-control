@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flow 控制台</title>
+  <style>
+    :root {
+      --bg: var(--color-background-primary, #111318);
+      --card: var(--color-background-secondary, #191c24);
+      --text: var(--color-text-primary, #eef1f7);
+      --muted: var(--color-text-secondary, #98a2b3);
+      --border: var(--color-border-primary, #2b3140);
+      --accent: #6d9bff;
+      --accent-soft: rgba(109, 155, 255, 0.16);
+      --ok: #38c172;
+      --font: var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 10px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 12px;
+      line-height: 1.4;
+      max-width: 360px;
+    }
+    .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .title { font-size: 15px; font-weight: 600; letter-spacing: 0.2px; }
+    .status-pill { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px 10px; margin-bottom: 8px; }
+    .label { font-size: 11px; color: var(--muted); margin-bottom: 8px; font-weight: 600; letter-spacing: 0.3px; }
+    .field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .field-label { font-size: 10.5px; color: var(--muted); }
+    select {
+      width: 100%;
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    select:disabled { opacity: 0.55; cursor: default; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .cost { display: flex; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 8px; background: var(--accent-soft); margin-bottom: 8px; color: var(--text); }
+    .cost b { color: var(--accent); font-size: 14px; }
+    .cost small { display: block; color: var(--muted); font-size: 10.5px; margin-top: 2px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .stat { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+    .stat-k { font-size: 11px; color: var(--muted); }
+    .stat-v { font-size: 14px; font-weight: 600; margin-top: 2px; word-break: break-word; }
+    .stat-v.ok { color: var(--ok); }
+    .history-item { border-top: 1px solid var(--border); padding: 8px 0; }
+    .history-item:first-child { border-top: none; padding-top: 0; }
+    .history-top { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 600; }
+    .history-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .history-prompt { font-size: 11px; color: var(--text); opacity: 0.88; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .muted-note { font-size: 11px; color: var(--muted); margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="title">Google Flow 控制台</div>
+    <div class="status-pill" id="saveStatus">已同步</div>
+  </div>
+
+  <div class="card">
+    <div class="label">图片（Images）· 0 点 / 次</div>
+    <div class="field"><div class="field-label">模型</div><select id="imageModel"></select></div>
+    <div class="grid-2">
+      <div class="field"><div class="field-label">宽高比</div><select id="imageAspectRatio"></select></div>
+      <div class="field"><div class="field-label">输出数量</div><select id="imageCount"></select></div>
+    </div>
+    <div class="grid-2">
+      <div class="field"><div class="field-label">分辨率</div><select id="imageResolution"></select></div>
+      <div class="field"><div class="field-label">思考等级</div><select id="imageThinking"></select></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="label">视频（Videos）· 按条扣点</div>
+    <div class="field"><div class="field-label">模型</div><select id="videoModel"></select></div>
+    <div class="grid-2">
+      <div class="field"><div class="field-label">模式</div><select id="videoSubMode"></select></div>
+      <div class="field"><div class="field-label">宽高比</div><select id="videoAspectRatio"></select></div>
+    </div>
+    <div class="grid-2">
+      <div class="field"><div class="field-label">清晰度</div><select id="videoResolution"></select></div>
+      <div class="field"><div class="field-label">时长</div><select id="videoDuration"></select></div>
+    </div>
+    <div class="grid-2">
+      <div class="field"><div class="field-label">输出数量</div><select id="videoCount"></select></div>
+      <div class="field"></div>
+    </div>
+  </div>
+
+  <div class="cost">
+    <div><b id="costVideo">--</b><small id="costVideoDetail">视频预估</small></div>
+    <div style="text-align:right"><b>0 点</b><small>图片预估</small></div>
+  </div>
+
+  <div class="card">
+    <div class="label">最近一次生成 & 额度状态</div>
+    <div class="stats-grid">
+      <div class="stat"><div class="stat-k">剩余点数</div><div class="stat-v ok" id="creditsAfter">--</div></div>
+      <div class="stat"><div class="stat-k">上次消耗</div><div class="stat-v" id="creditsConsumed">--</div></div>
+      <div class="stat"><div class="stat-k">提交时间</div><div class="stat-v" id="submitTime" style="font-size:12px;font-weight:500">--</div></div>
+      <div class="stat"><div class="stat-k">等待耗时</div><div class="stat-v" id="waitSeconds">--</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="label">生成记录</div>
+    <div id="historyList"><div class="muted-note">暂无记录</div></div>
+  </div>
+
+  <script>
+    const FALLBACK_SCHEMA = {
+      image: {
+        models: ['Nano Banana 2 Lite', 'Nano Banana 2.1', 'Nano Banana 3'],
+        ratios: ['8:1 宽横幅', '4:1 全景', '21:9 电影宽屏', '16:9 宽屏', '3:2 照片', '4:3 电视', '5:4 印刷', '1:8 摩天大楼', '1:4 高横幅', '9:16 故事', '2:3 海报', '3:4 纵向', '4:5 社交', '1:1 头像'],
+        counts: ['x1', 'x2', 'x3', 'x4'],
+        meta: {
+          'Nano Banana 2 Lite': { resolution: { supported: false, options: [] }, thinking: { supported: false, options: [] } },
+          'Nano Banana 2.1': { resolution: { supported: false, options: [] }, thinking: { supported: true, options: ['低', '中', '高'] } },
+          'Nano Banana 3': { resolution: { supported: true, options: ['1K', '2K'] }, thinking: { supported: true, options: ['低', '中', '高'] } },
+        },
+      },
+      video: {
+        models: ['Omni 1.2 Flash', 'Veo 3.1 - Lite'],
+        ratios: ['16:9', '9:16'],
+        subModes: ['帧', '素材'],
+        counts: ['x1', 'x2', 'x3', 'x4'],
+        meta: {
+          'Omni 1.2 Flash': { resolutions: { supported: true, options: ['360p', '720p'] }, durations: { supported: true, options: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] } },
+          'Veo 3.1 - Lite': { resolutions: { supported: false, fixed: '720p' }, durations: { supported: false, fixed: 8 } },
+        },
+      },
+    };
+
+    let state = { config: {}, history: [], schema: FALLBACK_SCHEMA, cost: null };
+
+    let reqId = 1;
+    const pending = new Map();
+
+    function rpcRequest(method, params) {
+      const id = reqId++;
+      return new Promise((resolve, reject) => {
+        pending.set(id, { resolve, reject });
+        window.parent.postMessage({ jsonrpc: '2.0', id, method, params }, '*');
+      });
+    }
+    function rpcNotify(method, params) {
+      window.parent.postMessage({ jsonrpc: '2.0', id: undefined, method, params }, '*');
+    }
+    function applyTheme(ctx) {
+      if (!ctx?.styles?.variables) return;
+      for (const [k, v] of Object.entries(ctx.styles.variables)) document.documentElement.style.setProperty(k, v);
+    }
+    function setPill(text) { document.getElementById('saveStatus').textContent = text; }
+
+    async function updateConfig(patch) {
+      setPill('保存中...');
+      try {
+        const res = await rpcRequest('tools/call', { name: 'set_flow_config', arguments: patch });
+        if (res?.structuredContent) { state = res.structuredContent; render(); }
+        setPill('已保存');
+      } catch (e) {
+        setPill('保存失败');
+      }
+    }
+
+    function optionsFor(key, cfg, schema) {
+      const im = schema.image || {}, vm = schema.video || {};
+      const imMeta = (im.meta && im.meta[cfg.imageModel]) || {};
+      const vmMeta = (vm.meta && vm.meta[cfg.videoModel]) || {};
+      switch (key) {
+        case 'imageModel': return { values: im.models || [], labels: null, disabled: false };
+        case 'imageAspectRatio': return { values: im.ratios || [], labels: null, disabled: false };
+        case 'imageCount': return { values: im.counts || [], labels: null, disabled: false };
+        case 'imageResolution':
+          if (imMeta.resolution && imMeta.resolution.supported) return { values: imMeta.resolution.options, labels: null, disabled: false };
+          return { values: ['无'], labels: null, disabled: true };
+        case 'imageThinking':
+          if (imMeta.thinking && imMeta.thinking.supported) return { values: imMeta.thinking.options, labels: null, disabled: false };
+          return { values: ['无'], labels: null, disabled: true };
+        case 'videoModel': return { values: vm.models || [], labels: null, disabled: false };
+        case 'videoSubMode': return { values: vm.subModes || [], labels: null, disabled: false };
+        case 'videoAspectRatio': return { values: vm.ratios || [], labels: null, disabled: false };
+        case 'videoCount': return { values: vm.counts || [], labels: null, disabled: false };
+        case 'videoResolution': {
+          const r = vmMeta.resolutions;
+          if (!r) return { values: ['无'], labels: null, disabled: true };
+          if (!r.supported) return { values: [r.fixed], labels: [r.fixed + '（固定）'], disabled: true };
+          return { values: r.options, labels: null, disabled: false };
+        }
+        case 'videoDuration': {
+          const d = vmMeta.durations;
+          if (!d) return { values: ['无'], labels: null, disabled: true };
+          if (!d.supported) return { values: [String(d.fixed)], labels: [d.fixed + ' 秒（固定）'], disabled: true };
+          return { values: d.options.map(String), labels: d.options.map((n) => n + ' 秒'), disabled: false };
+        }
+        default: return { values: [], labels: null, disabled: false };
+      }
+    }
+
+    const KEYS = ['imageModel', 'imageAspectRatio', 'imageCount', 'imageResolution', 'imageThinking', 'videoModel', 'videoSubMode', 'videoAspectRatio', 'videoResolution', 'videoDuration', 'videoCount'];
+
+    function renderSelects() {
+      const cfg = state.config || {};
+      const schema = state.schema || FALLBACK_SCHEMA;
+      for (const key of KEYS) {
+        const sel = document.getElementById(key);
+        if (!sel) continue;
+        const opt = optionsFor(key, cfg, schema);
+        const values = (opt.values || []).map(String);
+        let cur = cfg[key];
+        if (cur === null || cur === undefined || cur === '') cur = values[0];
+        cur = values.includes(String(cur)) ? String(cur) : (values[0] ?? '');
+        const sig = (opt.disabled ? '1' : '0') + '|' + values.join(',') + '|' + (opt.labels ? opt.labels.join(',') : '');
+        if (sel.dataset.sig !== sig) {
+          sel.innerHTML = '';
+          values.forEach((v, i) => {
+            const o = document.createElement('option');
+            o.value = v;
+            o.textContent = opt.labels && opt.labels[i] !== undefined ? opt.labels[i] : v;
+            sel.appendChild(o);
+          });
+          sel.dataset.sig = sig;
+        }
+        sel.disabled = !!opt.disabled;
+        sel.value = cur;
+        sel.onchange = () => {
+          let value = sel.value;
+          if (key === 'videoDuration') value = parseInt(value, 10);
+          updateConfig({ [key]: value });
+        };
+      }
+    }
+
+    function formatWait(sec) {
+      if (sec === null || sec === undefined) return '--';
+      if (sec < 60) return `${sec} 秒`;
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${m} 分 ${s} 秒`;
+    }
+    function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+    function render() {
+      renderSelects();
+      const cfg = state.config || {};
+      const cost = state.cost || {};
+      const vc = cost.video;
+      document.getElementById('costVideo').textContent = vc ? `${vc.approx ? '约 ' : ''}${vc.points} 点` : '--';
+      document.getElementById('costVideoDetail').textContent = '视频预估' + (vc && vc.detail ? ' · ' + vc.detail : '');
+
+      const last = state.history && state.history[0];
+      document.getElementById('creditsAfter').textContent =
+        last && last.creditsAfter !== null && last.creditsAfter !== undefined ? `${last.creditsAfter} 点` : '--';
+      document.getElementById('creditsConsumed').textContent =
+        last && last.creditsConsumed !== null && last.creditsConsumed !== undefined ? `${last.creditsConsumed} 点` : '--';
+      document.getElementById('submitTime').textContent = last?.submitTime || '--';
+      document.getElementById('waitSeconds').textContent = formatWait(last?.waitSeconds);
+
+      const listEl = document.getElementById('historyList');
+      if (!state.history || state.history.length === 0) {
+        listEl.innerHTML = '<div class="muted-note">暂无记录</div>';
+        return;
+      }
+      listEl.innerHTML = '';
+      for (const item of state.history.slice(0, 8)) {
+        const div = document.createElement('div');
+        div.className = 'history-item';
+        const creditsText =
+          item.creditsConsumed !== null && item.creditsConsumed !== undefined
+            ? `消耗 ${item.creditsConsumed} 点 / 剩 ${item.creditsAfter ?? '--'} 点`
+            : '点数未显示';
+        div.innerHTML = `
+          <div class="history-top">
+            <span>${item.mode === 'video' ? '视频' : '图片'} · ${esc(item.model || '--')}</span>
+            <span>${formatWait(item.waitSeconds)}</span>
+          </div>
+          <div class="history-meta">${esc(item.submitTime || '--')} · ${creditsText}</div>
+          <div class="history-prompt">${esc(item.prompt || '')}</div>
+        `;
+        listEl.appendChild(div);
+      }
+    }
+
+    window.addEventListener('message', (event) => {
+      const msg = event.data;
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.id && pending.has(msg.id)) {
+        const { resolve, reject } = pending.get(msg.id);
+        pending.delete(msg.id);
+        if (msg.error) reject(msg.error);
+        else resolve(msg.result);
+        return;
+      }
+      if (msg.method === 'ui/notifications/tool-result') {
+        const sc = msg.params?.structuredContent;
+        if (sc) { state = sc; render(); setPill('已同步'); }
+      }
+      if (msg.method === 'ui/notifications/host-context-changed') applyTheme(msg.params);
+    });
+
+    (async () => {
+      render();
+      try {
+        const init = await rpcRequest('ui/initialize', {
+          protocolVersion: '2026-01-26',
+          appInfo: { name: 'google-flow-control', version: '1.1.0' },
+          appCapabilities: {},
+        });
+        applyTheme(init?.hostContext);
+        rpcNotify('ui/notifications/initialized', {});
+        const res = await rpcRequest('tools/call', { name: 'get_flow_config', arguments: {} });
+        if (res?.structuredContent) { state = res.structuredContent; render(); }
+      } catch (e) {
+        setPill('连接中...');
+      }
+    })();
+  </script>
+</body>
+</html>
