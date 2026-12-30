@@ -14,6 +14,8 @@ import {
   buildSchema,
 } from './spec.mjs';
 import { runFlowImageGeneration } from './flow-driver.mjs';
+import { APP_VERSION } from './version.mjs';
+import { normalizeLocale, getMessages, translate } from './i18n.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -24,6 +26,20 @@ const HISTORY_PATH = path.join(DATA_DIR, 'history.json');
 const RUNS_PATH = path.join(DATA_DIR, 'runs.json');
 const OUTPUT_DIR = path.join(DATA_DIR, 'output');
 const PANEL_PATH = path.join(__dirname, 'panel.html');
+const UI_LOCALE_PATH = path.join(DATA_DIR, 'ui_locale.json');
+
+function currentLocale() {
+  try {
+    const j = JSON.parse(fs.readFileSync(UI_LOCALE_PATH, 'utf8'));
+    if (j && j.locale) return normalizeLocale(j.locale);
+  } catch {}
+  return normalizeLocale(process.env.ANTIGRAVITY_LOCALE || 'en');
+}
+
+function injectUiLocale(html, locale) {
+  const tag = `<script>window.__FLOW_LOCALE__=${JSON.stringify(locale)};window.__FLOW_MESSAGES__=${JSON.stringify(getMessages(locale))};window.__FLOW_VERSION__=${JSON.stringify(APP_VERSION)};</script>`;
+  return html.includes('<!--FLOW_I18N-->') ? html.replace('<!--FLOW_I18N-->', tag) : html.replace('</head>', `${tag}</head>`);
+}
 
 const APP_URI = 'ui://google-flow/panel.html';
 const RESULT_URI = 'ui://google-flow/generated.html';
@@ -644,7 +660,7 @@ function handleMessage(msg) {
           tools: { listChanged: false },
           resources: { listChanged: false },
         },
-        serverInfo: { name: 'google-flow-control', version: '1.2.0' },
+        serverInfo: { name: 'google-flow-control', version: APP_VERSION },
       },
     });
     return;
@@ -658,7 +674,20 @@ function handleMessage(msg) {
   }
 
   if (method === 'tools/list') {
-    send({ jsonrpc: '2.0', id, result: { tools: TOOLS } });
+    const locale = currentLocale();
+    const title = translate(locale, 'panelTitle');
+    const tools = TOOLS.map((tool) => {
+      if (tool.name !== 'open_flow_control') return tool;
+      return {
+        ...tool,
+        title,
+        _meta: {
+          ...(tool._meta || {}),
+          'com.google.antigravity/ui': { ...(tool._meta?.['com.google.antigravity/ui'] || {}), entrypoints: [{ type: 'aux_pane', title }] },
+        },
+      };
+    });
+    send({ jsonrpc: '2.0', id, result: { tools } });
     return;
   }
 
@@ -670,6 +699,7 @@ function handleMessage(msg) {
   }
 
   if (method === 'resources/list') {
+    const locale = currentLocale();
     send({
       jsonrpc: '2.0',
       id,
@@ -677,14 +707,14 @@ function handleMessage(msg) {
         resources: [
           {
             uri: APP_URI,
-            name: 'Flow 控制台',
+            name: translate(locale, 'panelTitle'),
             mimeType: 'text/html;profile=mcp-app',
             _meta: { ui: { prefersBorder: false } },
           },
           {
             uri: RESULT_URI,
-            name: 'Google Flow 生成结果',
-            description: '在对话里直接显示 Google Flow 生成的图片、参数与消耗',
+            name: translate(locale, 'resultTitle'),
+            description: translate(locale, 'hintRightClick'),
             mimeType: 'text/html;profile=mcp-app',
             _meta: resultResourceMeta(),
           },
@@ -695,8 +725,9 @@ function handleMessage(msg) {
   }
 
   if (method === 'resources/read') {
+    const locale = currentLocale();
     if (params?.uri === APP_URI) {
-      const html = fs.readFileSync(PANEL_PATH, 'utf8');
+      const html = injectUiLocale(fs.readFileSync(PANEL_PATH, 'utf8'), locale);
       send({
         jsonrpc: '2.0',
         id,
@@ -709,7 +740,7 @@ function handleMessage(msg) {
     if (params?.uri === RESULT_URI) {
       const origin = resultOrigin();
       let html = fs.readFileSync(RESULT_PATH, 'utf8');
-      html = html.replace('__FLOW_API_BASE__', origin).replace('__FLOW_API_TOKEN__', LOCAL_TOKEN);
+      html = injectUiLocale(html, locale).replace('__FLOW_API_BASE__', origin).replace('__FLOW_API_TOKEN__', LOCAL_TOKEN);
       send({
         jsonrpc: '2.0',
         id,

@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Google Flow 生成结果</title>
+<title>Google Flow result</title>
+<!--FLOW_I18N-->
 <style>
   :root {
     --fc-bg: transparent;
@@ -37,8 +38,8 @@
     border: 1px solid rgba(138, 180, 248, 0.35);
     padding: 1px 7px; border-radius: 999px; white-space: nowrap;
   }
-  .params { color: var(--fc-text); font-weight: 500; }
-  .cost { margin-left: auto; color: var(--fc-accent); font-weight: 600; white-space: nowrap; }
+  .params { color: var(--fc-text); font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
+  .cost { margin-inline-start: auto; color: var(--fc-accent); font-weight: 600; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .imgs { display: flex; flex-direction: column; gap: 8px; }
   .shot {
     margin: 0; border-radius: 8px; overflow: hidden;
@@ -47,7 +48,7 @@
   }
   .shot img { display: block; width: 100%; height: auto; }
   .foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 7px; color: var(--fc-muted); font-size: 11.5px; }
-  .foot .hint { margin-left: auto; white-space: nowrap; opacity: .85; }
+  .foot .hint { margin-inline-start: auto; opacity: .85; overflow-wrap: anywhere; }
   .prompt { margin-top: 3px; color: var(--fc-muted); font-size: 11.5px; word-break: break-word; }
   .empty {
     color: var(--fc-muted); padding: 8px 10px; font-size: 12px;
@@ -75,7 +76,7 @@
   .ctxmenu button {
     display: flex; align-items: center; gap: 8px; width: 100%;
     padding: 7px 10px; border: none; border-radius: 7px; background: transparent;
-    color: inherit; font: inherit; text-align: left; cursor: pointer;
+    color: inherit; font: inherit; text-align: start; cursor: pointer;
   }
   .ctxmenu button:hover { background: rgba(122,155,255,.18); color: #ffffff; }
   .ctxmenu .cm-ico { width: 14px; text-align: center; opacity: .85; }
@@ -102,18 +103,18 @@
     <div class="imgs" id="imgs"></div>
     <div class="foot">
       <span id="meta"></span>
-      <span class="hint">右键图片可复制 / 下载原图</span>
+      <span class="hint" data-i18n="hintRightClick">Right-click image to copy / download original</span>
     </div>
     <div class="prompt" id="prompt"></div>
   </div>
-  <div class="empty" id="empty">正在读取 Google Flow 生成结果…</div>
+  <div class="empty" id="empty" data-i18n="loadingResult">Loading Google Flow result…</div>
 </div>
 <div id="lightbox"><img id="lbimg" alt=""></div>
 <div class="ctxmenu" id="ctxmenu">
-  <button type="button" data-act="copy"><span class="cm-ico">⧉</span>复制图片</button>
-  <button type="button" data-act="save"><span class="cm-ico">⤓</span>下载原图</button>
+  <button type="button" data-act="copy"><span class="cm-ico">⧉</span><span data-i18n="copyImage">Copy image</span></button>
+  <button type="button" data-act="save"><span class="cm-ico">⤓</span><span data-i18n="downloadOriginal">Download original</span></button>
   <div class="cm-sep"></div>
-  <button type="button" data-act="view"><span class="cm-ico">↗</span>查看大图</button>
+  <button type="button" data-act="view"><span class="cm-ico">↗</span><span data-i18n="viewLarge">View large</span></button>
 </div>
 <div id="toast"></div>
 <script>
@@ -131,6 +132,28 @@
   var currentRunId = '';
   var ctxIndex = -1;
   var toastTimer = null;
+  var LOCALE = window.__FLOW_LOCALE__ || 'en';
+  var M = window.__FLOW_MESSAGES__ || {};
+  var RTL_RE = /^(ar|ckb|dv|he|iw|fa|nqo|ps|sd|ug|ur|yi)([-_]|$)/i;
+  function t(key, vars) {
+    var s = M[key] !== undefined ? M[key] : key;
+    if (vars && typeof vars === 'object') s = String(s).replace(/\{([a-zA-Z0-9_]+)\}/g, function (m, k) { return vars[k] !== undefined && vars[k] !== null ? String(vars[k]) : m; });
+    return s;
+  }
+  var VALUE_KEYS = {
+    '8:1 宽横幅': 'ratio_8_1', '4:1 全景': 'ratio_4_1', '21:9 电影宽屏': 'ratio_21_9', '16:9 宽屏': 'ratio_16_9',
+    '3:2 照片': 'ratio_3_2', '4:3 电视': 'ratio_4_3', '5:4 印刷': 'ratio_5_4', '1:8 摩天大楼': 'ratio_1_8',
+    '1:4 高横幅': 'ratio_1_4', '9:16 故事': 'ratio_9_16', '2:3 海报': 'ratio_2_3', '3:4 纵向': 'ratio_3_4',
+    '4:5 社交': 'ratio_4_5', '1:1 头像': 'ratio_1_1', '无': 'none', '低': 'low', '中': 'med', '高': 'high',
+    '帧': 'submodeFrame', '素材': 'submodeClip'
+  };
+  function displayValue(v) { var k = VALUE_KEYS[String(v)]; return k ? t(k) : String(v); }
+  function applyLocaleToDom() {
+    document.documentElement.lang = LOCALE;
+    document.documentElement.dir = RTL_RE.test(LOCALE) ? 'rtl' : 'ltr';
+    document.title = t('resultTitle');
+    document.querySelectorAll('[data-i18n]').forEach(function (el) { var k = el.getAttribute('data-i18n'); if (k) el.textContent = t(k); });
+  }
 
   function post(msg) {
     try { parent.postMessage(msg, '*'); } catch (e) {}
@@ -187,7 +210,7 @@
   function fmtWait(sec) {
     if (sec == null || isNaN(Number(sec))) return '—';
     var s = Math.round(Number(sec));
-    return s < 60 ? s + ' 秒' : Math.floor(s / 60) + ' 分 ' + (s % 60) + ' 秒';
+    return s < 60 ? t('secs', { n: s }) : t('waitMin', { m: Math.floor(s / 60), s: s % 60 });
   }
   function normalizePrompt(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
   function openLightbox(src) {
@@ -271,9 +294,9 @@
       }).then(function (png) {
         if (!png) throw new Error('no png');
         return navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
-      }).then(function () { showToast('已复制图片到剪贴板'); })
-        .catch(function () { showToast('复制失败，请选择“下载原图”'); });
-    } catch (e) { showToast('复制失败，请选择“下载原图”'); }
+      }).then(function () { showToast(t('copied')); })
+        .catch(function () { showToast(t('copyFailed')); });
+    } catch (e) { showToast(t('copyFailed')); }
   }
   function copyImage(idx) {
     var im = currentImages[idx];
@@ -282,7 +305,7 @@
     if (apiReady() && m.rid) {
       fetch(API + '/api/copy/' + encodeURIComponent(m.rid) + '/' + m.idx + '?t=' + encodeURIComponent(TOKEN), { mode: 'cors', credentials: 'omit', cache: 'no-store' })
         .then(function (r) { return r.json(); })
-        .then(function (j) { if (j && j.ok) showToast('已复制图片到剪贴板'); else fallbackCopy(im); })
+        .then(function (j) { if (j && j.ok) showToast(t('copied')); else fallbackCopy(im); })
         .catch(function () { fallbackCopy(im); });
     } else fallbackCopy(im);
   }
@@ -295,8 +318,8 @@
       document.body.appendChild(a);
       a.click();
       a.remove();
-      showToast('已开始下载原图');
-    } catch (e) { showToast('下载失败，请稍后重试'); }
+      showToast(t('downloadStarted'));
+    } catch (e) { showToast(t('downloadFailed')); }
   }
   function saveImage(idx) {
     var im = currentImages[idx];
@@ -305,7 +328,7 @@
     if (apiReady() && m.rid) {
       fetch(API + '/api/save/' + encodeURIComponent(m.rid) + '/' + m.idx + '?t=' + encodeURIComponent(TOKEN), { mode: 'cors', credentials: 'omit', cache: 'no-store' })
         .then(function (r) { return r.json(); })
-        .then(function (j) { if (j && j.ok) showToast('已保存到下载文件夹：' + j.name, j.path || j.name); else fallbackDownload(im, idx); })
+        .then(function (j) { if (j && j.ok) showToast(t('savedTo', { name: j.name }), j.path || j.name); else fallbackDownload(im, idx); })
         .catch(function () { fallbackDownload(im, idx); });
     } else fallbackDownload(im, idx);
   }
@@ -322,7 +345,7 @@
   // 把 run（本机结果服务返回的 JSON）或 tool-result.structuredContent 统一渲染成卡片
   function renderSc(sc) {
     if (!sc) return;
-    if (sc.ok === false) { showEmpty('生成失败：' + (sc.error || '未知错误')); return; }
+    if (sc.ok === false) { showEmpty(t('resultFailed', { err: sc.error || t('unknownError') })); return; }
     var imgs = Array.isArray(sc.images) ? sc.images.slice() : [];
     imgs = imgs.filter(function (im) { return im && (im.dataUrl || im.url); });
     if (!imgs.length) return false;
@@ -334,27 +357,26 @@
     var a = sc.applied || {};
     var bits = [];
     if (a.model) bits.push(a.model);
-    if (a.aspectRatio) bits.push(a.aspectRatio);
+    if (a.aspectRatio) bits.push(displayValue(a.aspectRatio));
     if (a.resolution) bits.push(a.resolution);
-    if (a.thinking) bits.push('思考' + a.thinking);
+    if (a.thinking) bits.push(t('thinkingTag', { v: displayValue(a.thinking) }));
     if (a.count) bits.push(a.count);
     document.getElementById('params').textContent = bits.join(' · ');
-    var consumed = (sc.creditsConsumed != null) ? (sc.creditsConsumed + ' 点') : '页面没显示';
-    document.getElementById('cost').textContent = '本次消耗 ' + consumed;
+    document.getElementById('cost').textContent = (sc.creditsConsumed != null) ? t('consumed', { n: sc.creditsConsumed }) : t('consumedNone');
     var meta = [];
-    if (sc.creditsAfter != null) meta.push('剩余 ' + sc.creditsAfter + ' 点' + (sc.creditsReset ? '（重置 ' + sc.creditsReset + '）' : ''));
-    if (sc.submitTime) meta.push('提交 ' + fmtLocal(sc.submitTime));
-    if (sc.waitSeconds != null) meta.push('等待 ' + fmtWait(sc.waitSeconds));
-    if (sc.partial) meta.push('要求 ' + sc.expectedCount + ' 张，实际 ' + sc.actualCount + ' 张');
+    if (sc.creditsAfter != null) meta.push(sc.creditsReset ? t('remainingWithReset', { n: sc.creditsAfter, t: sc.creditsReset }) : t('credits', { n: sc.creditsAfter }));
+    if (sc.submitTime) meta.push(t('submittedAt', { t: fmtLocal(sc.submitTime) }));
+    if (sc.waitSeconds != null) meta.push(t('waited', { w: fmtWait(sc.waitSeconds) }));
+    if (sc.partial) meta.push(t('partial', { e: sc.expectedCount, a: sc.actualCount }));
     document.getElementById('meta').textContent = meta.join(' · ');
-    document.getElementById('prompt').textContent = sc.prompt ? ('提示词：' + sc.prompt) : '';
+    document.getElementById('prompt').textContent = sc.prompt ? t('promptPrefix', { p: sc.prompt }) : '';
     var box = document.getElementById('imgs');
     box.innerHTML = '';
     imgs.forEach(function (im, i) {
       var fig = document.createElement('figure');
       fig.className = 'shot';
       var img = document.createElement('img');
-      img.alt = 'Google Flow 生成图片 ' + (i + 1) + (sc.prompt ? '：' + sc.prompt.slice(0, 60) : '');
+      img.alt = t('genAlt', { n: i + 1 }) + (sc.prompt ? ' · ' + sc.prompt.slice(0, 60) : '');
       img.src = im.dataUrl || im.url;
       img.dataset.idx = String(i);
       img.addEventListener('load', reportSize);
@@ -390,7 +412,7 @@
     if (!run || !run.images || !run.images.length) return false;
     if (renderedRunId === run.id) return true;
     renderedRunId = run.id;
-    showEmpty('已拿到生成结果，正在载入 ' + run.images.length + ' 张图片…');
+    showEmpty(t('loadingImages', { n: run.images.length }));
     var jobs = run.images.map(function (im) {
       return fetchImageAsDataUrl(im.url).then(function (dataUrl) {
         return { dataUrl: dataUrl, url: im.url, mime: im.mime, bytes: im.bytes, width: im.width, height: im.height };
@@ -438,8 +460,8 @@
   function updateWaiting() {
     if (gotResult) return;
     var failed = (diag.api === 'err:' || diag.api.indexOf('imgfetch') === 0);
-    if (failed && apiTries >= 12) showEmpty('读取生成结果失败，请刷新或重发这条消息重试。（本机接口 ' + diag.api + '）');
-    else showEmpty('正在读取 Google Flow 生成结果…');
+    if (failed && apiTries >= 12) showEmpty(t('loadFailed', { err: diag.api }));
+    else showEmpty(t('loadingResult'));
   }
 
   function handleToolResult(params) {
@@ -448,7 +470,7 @@
     if (!res) return;
     var sc = res.structuredContent || null;
     if (sc) {
-      if (sc.ok === false) { showEmpty('生成失败：' + (sc.error || '未知错误')); return; }
+      if (sc.ok === false) { showEmpty(t('resultFailed', { err: sc.error || t('unknownError') })); return; }
       if (Array.isArray(sc.images) && sc.images.length && (sc.images[0].dataUrl || sc.images[0].url)) {
         renderSc(sc);
         return;
@@ -491,12 +513,13 @@
   });
 
   (async function boot() {
+    applyLocaleToDom();
     var ok = false;
     for (var attempt = 0; attempt < 3 && !ok; attempt++) {
       try {
         var init = await request('ui/initialize', {
           protocolVersion: '2026-01-26',
-          appInfo: { name: 'google-flow-result', version: '1.1.0' },
+          appInfo: { name: 'google-flow-result', version: window.__FLOW_VERSION__ || '1.0.3' },
           appCapabilities: {}
         });
         ok = true; diag.init = 'ok#' + attempt;
@@ -511,8 +534,8 @@
     setTimeout(function () {
       if (!gotResult) {
         var failed = (diag.api === 'err:' || diag.api.indexOf('imgfetch') === 0);
-        if (failed) showEmpty('读取生成结果失败，请刷新或重发这条消息重试。（本机接口 ' + diag.api + '）');
-        else showEmpty('正在读取 Google Flow 生成结果…');
+        if (failed) showEmpty(t('loadFailed', { err: diag.api }));
+        else showEmpty(t('loadingResult'));
       }
     }, 3200);
   })();

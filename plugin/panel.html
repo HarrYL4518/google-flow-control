@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Flow 控制台</title>
+  <title>Google Flow Control</title>
+  <!--FLOW_I18N-->
   <style>
     :root {
       --bg: var(--color-background-primary, #111318);
@@ -27,13 +28,13 @@
       line-height: 1.4;
       max-width: 360px;
     }
-    .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-    .title { font-size: 15px; font-weight: 600; letter-spacing: 0.2px; }
-    .status-pill { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+    .header { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+    .title { font-size: 15px; font-weight: 600; letter-spacing: 0.2px; min-width: 0; overflow-wrap: anywhere; }
+    .status-pill { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px 10px; margin-bottom: 8px; }
-    .label { font-size: 11px; color: var(--muted); margin-bottom: 8px; font-weight: 600; letter-spacing: 0.3px; }
+    .label { font-size: 11px; color: var(--muted); margin-bottom: 8px; font-weight: 600; letter-spacing: 0.3px; overflow-wrap: anywhere; }
     .field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-    .field-label { font-size: 10.5px; color: var(--muted); }
+    .field-label { font-size: 10.5px; color: var(--muted); overflow-wrap: anywhere; }
     select {
       width: 100%;
       height: 28px;
@@ -48,7 +49,9 @@
     }
     select:disabled { opacity: 0.55; cursor: default; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-    .cost { display: flex; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 8px; background: var(--accent-soft); margin-bottom: 8px; color: var(--text); }
+    .cost { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border-radius: 8px; background: var(--accent-soft); margin-bottom: 8px; color: var(--text); }
+    .cost > div { min-width: 0; overflow-wrap: anywhere; }
+    .cost > div:last-child { text-align: end; }
     .cost b { color: var(--accent); font-size: 14px; }
     .cost small { display: block; color: var(--muted); font-size: 10.5px; margin-top: 2px; }
     .stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -58,69 +61,92 @@
     .stat-v.ok { color: var(--ok); }
     .history-item { border-top: 1px solid var(--border); padding: 8px 0; }
     .history-item:first-child { border-top: none; padding-top: 0; }
-    .history-top { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 600; }
-    .history-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .history-top { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 12px; font-weight: 600; }
+    .history-meta { font-size: 11px; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
     .history-prompt { font-size: 11px; color: var(--text); opacity: 0.88; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .muted-note { font-size: 11px; color: var(--muted); margin-top: 6px; }
   </style>
 </head>
 <body>
   <div class="header">
-    <div class="title">Google Flow 控制台</div>
-    <div class="status-pill" id="saveStatus">已同步</div>
+    <div class="title" data-i18n="panelTitle">Google Flow Control</div>
+    <div class="status-pill" id="saveStatus" data-i18n="statusSynced">Synced</div>
   </div>
 
   <div class="card">
-    <div class="label">图片（Images）· 0 点 / 次</div>
-    <div class="field"><div class="field-label">模型</div><select id="imageModel"></select></div>
+    <div class="label" data-i18n="imagesPer">Images · 0 pts each</div>
+    <div class="field"><div class="field-label" data-i18n="fldModel">Model</div><select id="imageModel"></select></div>
     <div class="grid-2">
-      <div class="field"><div class="field-label">宽高比</div><select id="imageAspectRatio"></select></div>
-      <div class="field"><div class="field-label">输出数量</div><select id="imageCount"></select></div>
+      <div class="field"><div class="field-label" data-i18n="fldRatio">Aspect ratio</div><select id="imageAspectRatio"></select></div>
+      <div class="field"><div class="field-label" data-i18n="fldCount">Count</div><select id="imageCount"></select></div>
     </div>
     <div class="grid-2">
-      <div class="field"><div class="field-label">分辨率</div><select id="imageResolution"></select></div>
-      <div class="field"><div class="field-label">思考等级</div><select id="imageThinking"></select></div>
+      <div class="field"><div class="field-label" data-i18n="fldResolution">Resolution</div><select id="imageResolution"></select></div>
+      <div class="field"><div class="field-label" data-i18n="fldThinking">Thinking</div><select id="imageThinking"></select></div>
     </div>
   </div>
 
   <div class="card">
-    <div class="label">视频（Videos）· 按条扣点</div>
-    <div class="field"><div class="field-label">模型</div><select id="videoModel"></select></div>
+    <div class="label" data-i18n="videosPer">Videos · charged per clip</div>
+    <div class="field"><div class="field-label" data-i18n="fldModel">Model</div><select id="videoModel"></select></div>
     <div class="grid-2">
-      <div class="field"><div class="field-label">模式</div><select id="videoSubMode"></select></div>
-      <div class="field"><div class="field-label">宽高比</div><select id="videoAspectRatio"></select></div>
+      <div class="field"><div class="field-label" data-i18n="fldMode">Mode</div><select id="videoSubMode"></select></div>
+      <div class="field"><div class="field-label" data-i18n="fldRatio">Aspect ratio</div><select id="videoAspectRatio"></select></div>
     </div>
     <div class="grid-2">
-      <div class="field"><div class="field-label">清晰度</div><select id="videoResolution"></select></div>
-      <div class="field"><div class="field-label">时长</div><select id="videoDuration"></select></div>
+      <div class="field"><div class="field-label" data-i18n="fldQuality">Quality</div><select id="videoResolution"></select></div>
+      <div class="field"><div class="field-label" data-i18n="fldDuration">Duration</div><select id="videoDuration"></select></div>
     </div>
     <div class="grid-2">
-      <div class="field"><div class="field-label">输出数量</div><select id="videoCount"></select></div>
+      <div class="field"><div class="field-label" data-i18n="fldCount">Count</div><select id="videoCount"></select></div>
       <div class="field"></div>
     </div>
   </div>
 
   <div class="cost">
-    <div><b id="costVideo">--</b><small id="costVideoDetail">视频预估</small></div>
-    <div style="text-align:right"><b>0 点</b><small>图片预估</small></div>
+    <div><b id="costVideo">--</b><small id="costVideoDetail">Video estimate</small></div>
+    <div><b id="costImage">0 pts</b><small data-i18n="imageEstimate">Image estimate</small></div>
   </div>
 
   <div class="card">
-    <div class="label">最近一次生成 & 额度状态</div>
+    <div class="label" data-i18n="lastAndCredits">Last run & credits</div>
     <div class="stats-grid">
-      <div class="stat"><div class="stat-k">剩余点数</div><div class="stat-v ok" id="creditsAfter">--</div></div>
-      <div class="stat"><div class="stat-k">上次消耗</div><div class="stat-v" id="creditsConsumed">--</div></div>
-      <div class="stat"><div class="stat-k">提交时间</div><div class="stat-v" id="submitTime" style="font-size:12px;font-weight:500">--</div></div>
-      <div class="stat"><div class="stat-k">等待耗时</div><div class="stat-v" id="waitSeconds">--</div></div>
+      <div class="stat"><div class="stat-k" data-i18n="remaining">Credits left</div><div class="stat-v ok" id="creditsAfter">--</div></div>
+      <div class="stat"><div class="stat-k" data-i18n="lastUsed">Last used</div><div class="stat-v" id="creditsConsumed">--</div></div>
+      <div class="stat"><div class="stat-k" data-i18n="submitTime">Submitted</div><div class="stat-v" id="submitTime" style="font-size:12px;font-weight:500">--</div></div>
+      <div class="stat"><div class="stat-k" data-i18n="waitTime">Wait</div><div class="stat-v" id="waitSeconds">--</div></div>
     </div>
   </div>
 
   <div class="card">
-    <div class="label">生成记录</div>
-    <div id="historyList"><div class="muted-note">暂无记录</div></div>
+    <div class="label" data-i18n="secHistory">History</div>
+    <div id="historyList"><div class="muted-note" data-i18n="historyEmpty">No history yet</div></div>
   </div>
 
   <script>
+    const LOCALE = window.__FLOW_LOCALE__ || 'en';
+    const M = window.__FLOW_MESSAGES__ || {};
+    const RTL_RE = /^(ar|ckb|dv|he|iw|fa|nqo|ps|sd|ug|ur|yi)([-_]|$)/i;
+    function t(key, vars) {
+      let s = M[key] !== undefined ? M[key] : key;
+      if (vars && typeof vars === 'object') s = String(s).replace(/\{([a-zA-Z0-9_]+)\}/g, (m, k) => vars[k] !== undefined && vars[k] !== null ? String(vars[k]) : m);
+      return s;
+    }
+    const VALUE_KEYS = {
+      '8:1 宽横幅': 'ratio_8_1', '4:1 全景': 'ratio_4_1', '21:9 电影宽屏': 'ratio_21_9', '16:9 宽屏': 'ratio_16_9',
+      '3:2 照片': 'ratio_3_2', '4:3 电视': 'ratio_4_3', '5:4 印刷': 'ratio_5_4', '1:8 摩天大楼': 'ratio_1_8',
+      '1:4 高横幅': 'ratio_1_4', '9:16 故事': 'ratio_9_16', '2:3 海报': 'ratio_2_3', '3:4 纵向': 'ratio_3_4',
+      '4:5 社交': 'ratio_4_5', '1:1 头像': 'ratio_1_1', '无': 'none', '低': 'low', '中': 'med', '高': 'high',
+      '帧': 'submodeFrame', '素材': 'submodeClip'
+    };
+    function displayValue(v) { const k = VALUE_KEYS[String(v)]; return k ? t(k) : String(v); }
+    function applyLocaleToDom() {
+      document.documentElement.lang = LOCALE;
+      document.documentElement.dir = RTL_RE.test(LOCALE) ? 'rtl' : 'ltr';
+      document.title = t('panelTitle');
+      document.querySelectorAll('[data-i18n]').forEach((el) => { const k = el.getAttribute('data-i18n'); if (k) el.textContent = t(k); });
+    }
+
     const FALLBACK_SCHEMA = {
       image: {
         models: ['Nano Banana 2 Lite', 'Nano Banana 2.1', 'Nano Banana 3'],
@@ -166,13 +192,13 @@
     function setPill(text) { document.getElementById('saveStatus').textContent = text; }
 
     async function updateConfig(patch) {
-      setPill('保存中...');
+      setPill(t('statusSaving'));
       try {
         const res = await rpcRequest('tools/call', { name: 'set_flow_config', arguments: patch });
         if (res?.structuredContent) { state = res.structuredContent; render(); }
-        setPill('已保存');
+        setPill(t('statusSaved'));
       } catch (e) {
-        setPill('保存失败');
+        setPill(t('statusSaveFailed'));
       }
     }
 
@@ -197,14 +223,14 @@
         case 'videoResolution': {
           const r = vmMeta.resolutions;
           if (!r) return { values: ['无'], labels: null, disabled: true };
-          if (!r.supported) return { values: [r.fixed], labels: [r.fixed + '（固定）'], disabled: true };
+          if (!r.supported) return { values: [r.fixed], labels: [String(r.fixed)], disabled: true };
           return { values: r.options, labels: null, disabled: false };
         }
         case 'videoDuration': {
           const d = vmMeta.durations;
           if (!d) return { values: ['无'], labels: null, disabled: true };
-          if (!d.supported) return { values: [String(d.fixed)], labels: [d.fixed + ' 秒（固定）'], disabled: true };
-          return { values: d.options.map(String), labels: d.options.map((n) => n + ' 秒'), disabled: false };
+          if (!d.supported) return { values: [String(d.fixed)], labels: [t('secsFixed', { n: d.fixed })], disabled: true };
+          return { values: d.options.map(String), labels: d.options.map((n) => t('secs', { n })), disabled: false };
         }
         default: return { values: [], labels: null, disabled: false };
       }
@@ -223,13 +249,13 @@
         let cur = cfg[key];
         if (cur === null || cur === undefined || cur === '') cur = values[0];
         cur = values.includes(String(cur)) ? String(cur) : (values[0] ?? '');
-        const sig = (opt.disabled ? '1' : '0') + '|' + values.join(',') + '|' + (opt.labels ? opt.labels.join(',') : '');
+        const sig = LOCALE + '|' + (opt.disabled ? '1' : '0') + '|' + values.join(',') + '|' + (opt.labels ? opt.labels.join(',') : '');
         if (sel.dataset.sig !== sig) {
           sel.innerHTML = '';
           values.forEach((v, i) => {
             const o = document.createElement('option');
             o.value = v;
-            o.textContent = opt.labels && opt.labels[i] !== undefined ? opt.labels[i] : v;
+            o.textContent = opt.labels && opt.labels[i] !== undefined ? opt.labels[i] : displayValue(v);
             sel.appendChild(o);
           });
           sel.dataset.sig = sig;
@@ -246,10 +272,8 @@
 
     function formatWait(sec) {
       if (sec === null || sec === undefined) return '--';
-      if (sec < 60) return `${sec} 秒`;
-      const m = Math.floor(sec / 60);
-      const s = sec % 60;
-      return `${m} 分 ${s} 秒`;
+      if (sec < 60) return t('secs', { n: sec });
+      return t('waitMin', { m: Math.floor(sec / 60), s: sec % 60 });
     }
     function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
@@ -258,20 +282,25 @@
       const cfg = state.config || {};
       const cost = state.cost || {};
       const vc = cost.video;
-      document.getElementById('costVideo').textContent = vc ? `${vc.approx ? '约 ' : ''}${vc.points} 点` : '--';
-      document.getElementById('costVideoDetail').textContent = '视频预估' + (vc && vc.detail ? ' · ' + vc.detail : '');
+      document.getElementById('costVideo').textContent = vc ? (vc.approx ? t('ptsApprox', { n: vc.points }) : t('pts', { n: vc.points })) : '--';
+      const detailBits = [];
+      if (cfg.videoResolution) detailBits.push(cfg.videoResolution);
+      if (cfg.videoDuration) detailBits.push(t('secs', { n: cfg.videoDuration }));
+      if (cfg.videoCount) detailBits.push(cfg.videoCount);
+      document.getElementById('costVideoDetail').textContent = t('videoEstimate') + (vc && detailBits.length ? ' · ' + detailBits.join(' · ') : '');
+      document.getElementById('costImage').textContent = t('pts', { n: (cost.image && cost.image.points) ?? 0 });
 
       const last = state.history && state.history[0];
       document.getElementById('creditsAfter').textContent =
-        last && last.creditsAfter !== null && last.creditsAfter !== undefined ? `${last.creditsAfter} 点` : '--';
+        last && last.creditsAfter !== null && last.creditsAfter !== undefined ? t('pts', { n: last.creditsAfter }) : '--';
       document.getElementById('creditsConsumed').textContent =
-        last && last.creditsConsumed !== null && last.creditsConsumed !== undefined ? `${last.creditsConsumed} 点` : '--';
+        last && last.creditsConsumed !== null && last.creditsConsumed !== undefined ? t('pts', { n: last.creditsConsumed }) : '--';
       document.getElementById('submitTime').textContent = last?.submitTime || '--';
       document.getElementById('waitSeconds').textContent = formatWait(last?.waitSeconds);
 
       const listEl = document.getElementById('historyList');
       if (!state.history || state.history.length === 0) {
-        listEl.innerHTML = '<div class="muted-note">暂无记录</div>';
+        listEl.innerHTML = `<div class="muted-note">${esc(t('historyEmpty'))}</div>`;
         return;
       }
       listEl.innerHTML = '';
@@ -280,14 +309,14 @@
         div.className = 'history-item';
         const creditsText =
           item.creditsConsumed !== null && item.creditsConsumed !== undefined
-            ? `消耗 ${item.creditsConsumed} 点 / 剩 ${item.creditsAfter ?? '--'} 点`
-            : '点数未显示';
+            ? t('historyUsed', { n: item.creditsConsumed }) + ' · ' + t('left', { n: item.creditsAfter ?? '--' })
+            : t('pointsNotShown');
         div.innerHTML = `
           <div class="history-top">
-            <span>${item.mode === 'video' ? '视频' : '图片'} · ${esc(item.model || '--')}</span>
+            <span>${item.mode === 'video' ? esc(t('modeVideo')) : esc(t('modeImage'))} · ${esc(item.model || '--')}</span>
             <span>${formatWait(item.waitSeconds)}</span>
           </div>
-          <div class="history-meta">${esc(item.submitTime || '--')} · ${creditsText}</div>
+          <div class="history-meta">${esc(item.submitTime || '--')} · ${esc(creditsText)}</div>
           <div class="history-prompt">${esc(item.prompt || '')}</div>
         `;
         listEl.appendChild(div);
@@ -306,17 +335,18 @@
       }
       if (msg.method === 'ui/notifications/tool-result') {
         const sc = msg.params?.structuredContent;
-        if (sc) { state = sc; render(); setPill('已同步'); }
+        if (sc) { state = sc; render(); setPill(t('statusSynced')); }
       }
       if (msg.method === 'ui/notifications/host-context-changed') applyTheme(msg.params);
     });
 
     (async () => {
+      applyLocaleToDom();
       render();
       try {
         const init = await rpcRequest('ui/initialize', {
           protocolVersion: '2026-01-26',
-          appInfo: { name: 'google-flow-control', version: '1.1.0' },
+          appInfo: { name: 'google-flow-control', version: window.__FLOW_VERSION__ || '1.0.3' },
           appCapabilities: {},
         });
         applyTheme(init?.hostContext);
@@ -324,7 +354,7 @@
         const res = await rpcRequest('tools/call', { name: 'get_flow_config', arguments: {} });
         if (res?.structuredContent) { state = res.structuredContent; render(); }
       } catch (e) {
-        setPill('连接中...');
+        setPill(t('statusConnecting'));
       }
     })();
   </script>
