@@ -111,7 +111,7 @@ if (Test-Path -LiteralPath $oldCapInstall) {
 foreach ($d in @($PluginDir, $SkillDir, $CapsuleDir, $DataDir)) {
   New-Item -ItemType Directory -Force -Path $d | Out-Null
 }
-$pluginFiles = @('server.mjs', 'flow-driver.mjs', 'spec.mjs', 'panel.html', 'generated.html', 'plugin.json')
+$pluginFiles = @('server.mjs', 'flow-driver.mjs', 'spec.mjs', 'panel.html', 'generated.html', 'plugin.json', 'version.mjs', 'i18n.mjs')
 foreach ($f in $pluginFiles) {
   $src = Join-Path $PackageRoot "plugin\$f"
   if (-not (Test-Path -LiteralPath $src)) { throw "安装包缺少文件：$src" }
@@ -166,7 +166,7 @@ if ($existingMd -notmatch 'google-flow-auto:start') {
 }
 
 # 6. 顶栏小按钮胶囊源码
-$capsuleFiles = @('daemon.mjs', 'spec.mjs', 'capsule.js', 'capsule.css', 'install.mjs')
+$capsuleFiles = @('daemon.mjs', 'updater.mjs', 'spec.mjs', 'capsule.js', 'capsule.css', 'install.mjs', 'version.mjs', 'i18n.mjs')
 foreach ($f in $capsuleFiles) {
   $src = Join-Path $PackageRoot "capsule\$f"
   if (-not (Test-Path -LiteralPath $src)) { throw "安装包缺少文件：$src" }

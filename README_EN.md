@@ -14,15 +14,23 @@ Generate images through **Google Flow** from a plain sentence in **Antigravity**
 
 ## Changelog
 
-### v1.0.2 — 2026-12-31 (latest)
+### v1.0.3 — 2026-12-31 (latest)
+
+- Added a green-outlined update capsule at the right of the sync-note row: it checks GitHub Releases in the background, downloads and verifies a new installer on click, updates plugin/capsule files and restarts the capsule daemon while preserving user data and `mcp_config.json`.
+- The top-bar star button no longer shows a green dot by default; the green dot lights up only when an update is available and disappears after installation.
+- All plugin UI text (capsule panel, tooltips, plugin panel, inline result cards, tool/resource names) now follows Antigravity's current language across all 30 language packs plus an `en-XA` fallback, updating open surfaces immediately.
+- Layout adapts to translated text length with wrapping, ellipsis and pinned right-side buttons, plus basic RTL support.
+- Rebuilt the installer with the latest files.
+
+> Download the latest installer: [v1.0.3 Release](https://github.com/HarrYL4518/google-flow-control/releases/tag/v1.0.3) · Full history: [CHANGELOG.md](CHANGELOG.md)
+
+### v1.0.2 — 2026-12-31
 
 - Background Flow operations now use human-like pacing by default, always on with no toggle.
 - Prompts are typed in small chunks (1–5 characters at a time, random gaps between chunks, occasional short pauses) with a randomized settle delay after entry; long prompts still pass the integrity check reliably.
 - Clicking Generate now follows a human-like mouse trajectory with a random start point, curved multi-step movement, slight target offset, randomized hover-before-press and press duration.
 - Credit reads, backdrop dismissal, settings-panel open/close and ratio / model / resolution / thinking level / count selection, plus page waits, submit confirmation and generation polling, all use randomized intervals.
 - Keeps the v1.0.1 overlay cleanup and settings-panel retry fixes, adds diagnostic logs for submit confirmation and timeout state; the installer was rebuilt with the updated `flow-driver.mjs`.
-
-> Download the latest installer: [v1.0.2 Release](https://github.com/HarrYL4518/google-flow-control/releases/tag/v1.0.2) · Full history: [CHANGELOG.md](CHANGELOG.md)
 
 ### v1.0.1 — 2026-12-30
 
@@ -37,7 +45,9 @@ Generate images through **Google Flow** from a plain sentence in **Antigravity**
   Finished images render directly inside the conversation (not as a file path). Each card shows model, aspect ratio, resolution, thinking level, count, credits used, remaining credits, submit time, wait time and prompt. Right-click an image to **copy it to the system clipboard**, **download the original** to Downloads, or **view full size**. Cards and images are restored after reopening the conversation.
 
 - **Top-bar button + AGY-style floating capsule**
-  A star button with a green status dot sits in the title-bar toolbar. Click to open or close the panel. The panel floats on the right edge without splitting the sidebar or squeezing the chat area; drag the header to move it temporarily. Visual style matches Antigravity's native dark UI: flat deep-gray surface, subtle gray border, neutral typography and a dark circular active button state.
+  A star button in the title-bar toolbar opens or closes the panel. It shows a green dot only when an update is available, and the dot disappears after installation. The panel floats on the right edge without splitting the sidebar or squeezing the chat area; drag the header to move it temporarily. Visual style matches Antigravity's native dark UI: flat deep-gray surface, subtle gray border, neutral typography and a dark circular active button state.
+- **Follows Antigravity's language + in-panel auto-update**
+  The capsule panel, plugin panel and inline result cards follow Antigravity's current UI language across all 30 language packs, with layout that adapts to translated text length. When a newer GitHub Release is found, a small green-outlined capsule appears at the right of the sync-note row; clicking it downloads, verifies and installs the update, then restarts the capsule daemon while preserving user data and the MCP config.
 
 - **Collapsible settings with inline cost estimates**
   The “Image” and “Video” rows are collapsed by default and show an estimated credit cost right after each title (e.g. `0 pts` / `40 pts`). Expand a row to get dropdowns covering the current Flow models and options; changes are saved immediately and used by the next generation.
@@ -80,8 +90,9 @@ See [`安装方法与功能介绍.md`](安装方法与功能介绍.md) for the f
 
 | Area | Function |
 | --- | --- |
-| Star button in title bar | Open / close the capsule; green dot shows status |
+| Star button in title bar | Open / close the capsule; green dot appears only when an update is available |
 | Header | Green dot + `Flow` + current summary + remaining credits + `↻`; drag header to move temporarily |
+| Sync-note row | Sync status on the left; when a new version is found, a green update capsule appears on the right and upgrades on click |
 | Image row | Settings summary + estimated cost; expand for 7 dropdowns (model / aspect ratio / resolution / thinking / count, etc.) |
 | Video row | Settings summary + estimated cost; expand for model / mode / ratio / resolution / duration / count |
 | Recent | One small line with the latest run's type, model, duration, cost and remaining credits |

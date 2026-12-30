@@ -1,5 +1,31 @@
 # 更新日志 / Changelog
 
+## v1.0.3 — 2026-12-31
+
+### 简体中文
+
+**新增：面板内自动更新，以及跟随反重力语言的全语言界面**
+
+- 胶囊面板的同步说明行最右侧新增绿色描边小胶囊更新按钮：后台自动检查 GitHub 最新 Release；检测到新版本时显示 `v1.0.3` 这类版本号，点击后自动下载、校验并覆盖更新插件与胶囊文件，完成后自动重启胶囊守护进程；下载中显示百分比，失败会短暂提示后可重试。更新不会覆盖 `mcp_config.json`、用户配置、历史记录和原图。
+- 顶栏星形小按钮平时不再显示绿点；只有检测到新版本（含下载中、安装中、待重试）时才亮绿色状态点，更新完成后自动消失。
+- 胶囊面板、顶栏按钮提示、插件面板、对话内生成卡片以及插件工具/资源名称全部改为跟随反重力当前界面语言（读取宿主 `documentElement.lang` / `agy.locale`），覆盖反重力全部 30 个语言包及 `en-XA` 回退，不再局限于中文或英文；语言切换时已打开的界面会即时切换。
+- 界面排版随译文长度自动适应：说明文字自动换行、标题摘要自动省略、更新按钮与刷新按钮固定在右侧不挤压文字，同时补齐 RTL 文字方向的基础适配。
+- 修复此前 `capsule.js` / `capsule.css` / `daemon.mjs` 在部分环境下更新异常的问题；同步更新安装包文件清单（新增 `i18n.mjs`、`version.mjs`、`updater.mjs`）并重新打包安装包。
+
+**安装包**：下载下方 `google-flow-control-installer.zip`，解压后双击 `install.bat`。已是旧版的用户也可以直接等面板出现绿色更新按钮后点击升级；首次使用仍需在反重力内置浏览器登录 `flow.google.com` 一次。
+
+### English
+
+**New: in-panel auto-update and full-language UI that follows Antigravity**
+
+- A small green-outlined update capsule now sits at the right edge of the capsule panel's sync-note row. It checks the latest GitHub Release in the background; when a newer version exists it shows a short label such as `v1.0.3`. Clicking downloads, verifies and applies the plugin/capsule files, then restarts the capsule daemon automatically. Download progress shows as a percentage; failures show a brief retry state. Updates never overwrite `mcp_config.json`, user config, history or generated images.
+- The top-bar star button no longer shows a green dot by default. The green dot appears only when an update is available (or downloading / installing / retrying) and disappears once the update is installed.
+- Capsule panel, top-bar tooltip, plugin panel, inline result cards and plugin tool/resource names now follow Antigravity's current UI language (`documentElement.lang` / `agy.locale`), covering all 30 Antigravity language packs plus an `en-XA` fallback. Open surfaces refresh immediately when the language changes.
+- Layout adapts to translated text length: notes wrap, header summaries ellipsize, update and refresh buttons stay pinned to the right without squeezing text, and basic RTL support was added.
+- Updated the installer file list (`i18n.mjs`, `version.mjs`, `updater.mjs`) and rebuilt the installer zip.
+
+**Installer**: download `google-flow-control-installer.zip` below, extract it and run `install.bat`. Existing v1.0.2 users can also upgrade in place by clicking the green update capsule when it appears. First-time users still sign in once at `flow.google.com` inside Antigravity's built-in browser.
+
 ## v1.0.2 — 2026-12-31
 
 ### 简体中文
