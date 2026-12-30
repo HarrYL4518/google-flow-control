@@ -14,15 +14,17 @@ Generate images through **Google Flow** from a plain sentence in **Antigravity**
 
 ## Changelog
 
-### v1.0.1 — 2026-12-30 (latest)
+### v1.0.2 — 2026-12-31 (latest)
 
-- Fixed leftover overlays between consecutive generations: after reading credit balance, `readCredits()` now clicks `.cdk-overlay-backdrop` and dispatches `Escape` to dismiss the account overlay, and waits 350ms instead of 250ms.
-- Fixed the settings-panel race: `panelOpen()` now only accepts visible `mat-button-toggle` controls whose text contains “图片 / 视频”, avoiding false positives from hidden or stale nodes.
-- Added `dismissOverlay()` to close all visible backdrops and dispatch `Escape`.
-- `ensurePanel()` now retries up to 3 times instead of once, clearing overlays before reopening the settings button, fixing intermittent “找不到图片/视频切换” errors.
-- `closePanel()` now also uses `dismissOverlay()`; the installer was rebuilt with the updated `flow-driver.mjs`.
+- Background Flow operations now use human-like pacing by default, always on with no toggle.
+- Prompts are typed in small chunks (1–5 characters at a time, random gaps between chunks, occasional short pauses) with a randomized settle delay after entry; long prompts still pass the integrity check reliably.
+- Clicking Generate now follows a human-like mouse trajectory with a random start point, curved multi-step movement, slight target offset, randomized hover-before-press and press duration.
+- Credit reads, backdrop dismissal, settings-panel open/close and ratio / model / resolution / thinking level / count selection, plus page waits, submit confirmation and generation polling, all use randomized intervals.
+- Keeps the v1.0.1 overlay cleanup and settings-panel retry fixes, adds diagnostic logs for submit confirmation and timeout state; the installer was rebuilt with the updated `flow-driver.mjs`.
 
-> Download the latest installer: [v1.0.1 Release](https://github.com/HarrYL4518/google-flow-control/releases/tag/v1.0.1) · Full history: [CHANGELOG.md](CHANGELOG.md)
+> Download the latest installer: [v1.0.2 Release](https://github.com/HarrYL4518/google-flow-control/releases/tag/v1.0.2) · Full history: [CHANGELOG.md](CHANGELOG.md)
+
+### v1.0.1 — 2026-12-30
 
 ---
 

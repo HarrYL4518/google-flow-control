@@ -1,5 +1,33 @@
 # 更新日志 / Changelog
 
+## v1.0.2 — 2026-12-31
+
+### 简体中文
+
+**改进：后台操作 Flow 默认改为模拟真人节奏（无需开关，自动生效）**
+
+- 提示词输入由一次性粘贴改为分小段输入：每次随机写入 1–5 个字符，段间随机停顿约 38–105ms，并不时插入 160–360ms 的短暂停；整段写完后再随机等待 520–880ms，脚本超时由 20 秒放宽到 120 秒，长提示词也能稳定写完并通过完整性校验。
+- 点击“生成”改为拟人鼠标操作：从输入区附近的随机起点出发，沿带随机弧度的多步轨迹移动（10–17 步，每步随机间隔，途中偶有短暂停顿），落点带轻微随机偏移；按下前随机停留 180–420ms，按下与抬起之间随机保持 65–135ms。
+- 页面读取与交互等待改为随机区间：读取账号点数（打开 / 关闭账号浮层）、关闭遮罩、开关设置面板、选择比例 / 模型 / 分辨率 / 思考等级 / 数量的等待均在合理区间内随机，不再使用固定毫秒节奏。
+- 隐藏标签页获取、Flow 页面就绪轮询、项目页加载 / 新建项目等待、提交结果确认、出图轮询等也改为随机间隔；提交前增加 350–780ms 的随机停顿。
+- 保留 v1.0.1 的浮层清理、设置面板重试与参数校验逻辑；新增诊断日志（提交被接受的原因、等待超时时页面状态与提示文本），便于排查 Flow 侧限额或异常。
+- 重新打包 `dist/google-flow-control-installer.zip` 与 Release 附件（330865 字节，包含最新 `flow-driver.mjs`）。
+
+**安装包**：下载下方 `google-flow-control-installer.zip`，解压后双击 `install.bat`。首次使用需在反重力内置浏览器登录 `flow.google.com` 一次。
+
+### English
+
+**Improved: Flow background operations now use human-like pacing by default (always on, no toggle)**
+
+- Prompt entry now types in small chunks instead of pasting all at once: 1–5 characters at a time, with random 38–105ms gaps and occasional 160–360ms pauses; after the full prompt is written it waits another 520–880ms. The script timeout was raised from 20s to 120s so long prompts still finish and pass the integrity check.
+- Clicking Generate now uses a human-like mouse path: it starts from a random point near the prompt area, moves along a curved multi-step trajectory (10–17 steps with random intervals and occasional short pauses), lands with a slight random offset, hovers 180–420ms before pressing, and holds the button 65–135ms before releasing.
+- Page reads and UI waits now use randomized ranges: reading account credits (open / close account overlay), dismissing backdrops, opening / closing the settings panel, and selecting ratio / model / resolution / thinking level / count no longer use fixed millisecond timing.
+- Acquiring the hidden tab, Flow readiness polling, project page load / new-project waits, submit confirmation and generation polling also use random intervals; a 350–780ms pause was added before submitting.
+- Keeps the v1.0.1 overlay cleanup, settings-panel retries and validation logic; adds diagnostic logs (why a submit was accepted, and page state / message text on wait timeout) to make Flow-side limits or errors easier to diagnose.
+- Rebuilt `dist/google-flow-control-installer.zip` and the Release asset (330,865 bytes, containing the updated `flow-driver.mjs`).
+
+**Installer**: download `google-flow-control-installer.zip` below, extract it and run `install.bat`. Sign in once at `flow.google.com` inside Antigravity's built-in browser.
+
 ## v1.0.1 — 2026-12-30
 
 ### 简体中文

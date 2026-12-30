@@ -14,15 +14,17 @@
 
 ## 更新日志
 
-### v1.0.1 — 2026-12-30（最新）
+### v1.0.2 — 2026-12-31（最新）
 
-- 修复连续出图时的浮层残留：`readCredits()` 读取点数后会点击 `.cdk-overlay-backdrop` 并发送 `Escape` 关闭账号浮层，等待时间由 250ms 调为 350ms。
-- 修复设置面板竞态：`panelOpen()` 只认可见且包含“图片 / 视频”的 `mat-button-toggle`，不再被隐藏或残留节点误判。
-- 新增 `dismissOverlay()` 统一关闭所有可见遮罩并发送 `Escape`。
-- `ensurePanel()` 由单次尝试改为最多重试 3 次，失败时先清遮罩再重新点设置按钮，解决偶发“找不到图片/视频切换”。
-- `closePanel()` 关闭时同样调用 `dismissOverlay()`；安装包已用最新 `flow-driver.mjs` 重新打包。
+- 后台操作 Flow 默认改为模拟真人节奏，无需设置开关，自动生效。
+- 提示词改为分小段输入（每次 1–5 个字符，段间随机停顿，偶尔插入短暂停），写完后再随机等待；长提示词也能稳定通过完整性校验。
+- 点击“生成”改为拟人鼠标轨迹：随机起点、带弧度的多步移动、落点轻微偏移、按下前悬停和按下时长均随机。
+- 点数读取、遮罩关闭、设置面板开关与比例 / 模型 / 分辨率 / 思考等级 / 数量选择，以及页面等待、提交确认、出图轮询的停顿全部改为随机区间。
+- 保留 v1.0.1 的浮层清理与设置面板重试修复，新增提交确认和超时状态诊断日志；安装包已用最新 `flow-driver.mjs` 重新打包。
 
-> 下载最新安装包：[v1.0.1 Release](https://github.com/HarrYL4518/google-flow-control/releases/tag/v1.0.1) · 完整记录：[CHANGELOG.md](CHANGELOG.md)
+> 下载最新安装包：[v1.0.2 Release](https://github.com/HarrYL4518/google-flow-control/releases/tag/v1.0.2) · 完整记录：[CHANGELOG.md](CHANGELOG.md)
+
+### v1.0.1 — 2026-12-30
 
 ---
 
