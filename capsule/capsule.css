@@ -1,0 +1,233 @@
+/* Flow Capsule v5 · 顶栏小按钮 + AGY 风格胶囊弹层（作用域：#flow-capsule-fab、#flow-capsule-root） */
+
+/* ---------- 顶栏小按钮（和反重力原生顶栏图标同尺寸 28×28） ---------- */
+#flow-capsule-fab {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: #bcbdc6;
+  cursor: pointer;
+  outline: none;
+  -webkit-app-region: no-drag;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+  font-family: "Google Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+#flow-capsule-fab:hover { background: rgba(255, 255, 255, 0.08); color: #ffffff; }
+#flow-capsule-fab:active { transform: scale(0.94); }
+/* 点击后的激活态：照抄反重力原生顶栏图标（圆形深灰底 + 白色图标，无蓝边） */
+#flow-capsule-fab.fc-active {
+  background: #1f1f23;
+  border-color: transparent;
+  color: #ffffff;
+}
+#flow-capsule-fab svg { width: 16px; height: 16px; display: block; pointer-events: none; }
+#flow-capsule-fab .fc-fab-dot {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #6b7280;
+  box-shadow: 0 0 0 1.5px rgba(22, 23, 28, 0.95);
+  pointer-events: none;
+}
+#flow-capsule-fab .fc-fab-dot.ok { background: #34e07d; box-shadow: 0 0 0 1.5px rgba(22, 23, 28, 0.95), 0 0 5px rgba(52, 224, 125, 0.7); }
+#flow-capsule-fab .fc-fab-dot.err { background: #f2994a; }
+#flow-capsule-fab .fc-fab-dot.busy { background: #7a9bff; animation: fc-pulse 0.9s ease-in-out infinite; }
+@keyframes fc-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+
+/* 顶栏锚点找不到时的兜底：固定悬浮小按钮 */
+#flow-capsule-fab.fc-floating {
+  position: fixed;
+  z-index: 2147483000;
+  background: rgba(20, 22, 29, 0.92);
+  border-color: rgba(109, 143, 255, 0.42);
+  color: #9db9ff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+}
+
+/* ---------- 弹出的胶囊面板（浮层，不挤压/不分割主界面） ---------- */
+#flow-capsule-root {
+  box-sizing: border-box;
+  position: fixed;
+  z-index: 2147483001;
+  display: block;
+  width: 330px;
+  max-width: calc(100vw - 24px);
+  margin: 0;
+  padding: 0;
+  font-family: "Google Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #e6e6ea;
+  text-align: left;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-app-region: no-drag;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px) scale(0.985);
+  transform-origin: top right;
+  transition: opacity 0.14s ease, transform 0.16s cubic-bezier(0.2, 0, 0, 1), visibility 0.16s step-end;
+  pointer-events: none;
+}
+#flow-capsule-root.fc-open {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 0.14s ease, transform 0.16s cubic-bezier(0.2, 0, 0, 1), visibility 0s;
+  pointer-events: auto;
+}
+#flow-capsule-root.fc-dragging { transition: none; }
+#flow-capsule-root * { box-sizing: border-box; }
+
+/* 面板：照抄 AGY 概览面板的深灰底、细灰边、小圆角、无蓝紫光晕 */
+#flow-capsule-root .fc-panel {
+  width: 100%;
+  max-height: min(72vh, 640px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px 12px 11px;
+  border-radius: 12px;
+  background: rgba(19, 19, 23, 0.985);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+#flow-capsule-root .fc-panel::-webkit-scrollbar { width: 6px; }
+#flow-capsule-root .fc-panel::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 3px; }
+
+/* 头部：AGY 面板式的扁平标题行（绿点 + 白色 Flow + 灰分隔线 + 摘要 + 余点数） */
+#flow-capsule-root .fc-head {
+  display: flex; align-items: center; gap: 6px;
+  padding: 6px 8px;
+  margin-bottom: 6px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  cursor: grab;
+  min-height: 32px;
+}
+#flow-capsule-root .fc-head:hover { background: rgba(255, 255, 255, 0.05); }
+#flow-capsule-root .fc-head:active { cursor: grabbing; }
+#flow-capsule-root .fc-dot {
+  width: 8px; height: 8px; border-radius: 50%; flex: none;
+  background: #6b6b73;
+}
+#flow-capsule-root .fc-dot.ok {
+  background: #34e07d;
+  box-shadow: 0 0 6px rgba(52, 224, 125, 0.55);
+}
+#flow-capsule-root .fc-dot.err { background: #f28b82; }
+#flow-capsule-root .fc-dot.busy { background: #8ab4f8; animation: fc-pulse 0.9s ease-in-out infinite; }
+#flow-capsule-root .fc-flow {
+  flex: none;
+  font-size: 13px; font-weight: 650; letter-spacing: 0.1px;
+  color: #f2f2f4;
+}
+#flow-capsule-root .fc-sep {
+  flex: none; width: 1px; height: 13px;
+  background: rgba(255, 255, 255, 0.16);
+  margin: 0 1px;
+}
+#flow-capsule-root .fc-head-sum {
+  flex: 1 1 auto; min-width: 0;
+  font-size: 12px; font-weight: 600; color: #e9e9ed;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#flow-capsule-root .fc-head-r { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+#flow-capsule-root .fc-credits { font-size: 12px; font-weight: 500; color: #b8b8c0; white-space: nowrap; }
+#flow-capsule-root .fc-credits.none { color: #77777f; font-weight: 500; }
+#flow-capsule-root .fc-refresh {
+  appearance: none; -webkit-appearance: none;
+  width: 24px; height: 24px; padding: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.03);
+  color: #a2a2aa; font-size: 12.5px; line-height: 1; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+#flow-capsule-root .fc-refresh:hover { background: rgba(255, 255, 255, 0.09); border-color: rgba(255, 255, 255, 0.18); color: #ffffff; }
+#flow-capsule-root .fc-refresh.fc-spinning { animation: fc-spin 0.8s linear infinite; pointer-events: none; opacity: 0.85; }
+@keyframes fc-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+/* 同步说明小字 */
+#flow-capsule-root .fc-note { font-size: 10.5px; color: #85858d; padding: 0 2px 7px; line-height: 1.45; word-break: break-word; }
+#flow-capsule-root .fc-note.ok { color: #85858d; }
+#flow-capsule-root .fc-note.err { color: #f28b82; }
+
+/* 折叠行 */
+#flow-capsule-root .fc-acc { border-top: 1px solid rgba(255, 255, 255, 0.07); }
+#flow-capsule-root .fc-acc-head {
+  appearance: none; -webkit-appearance: none;
+  width: 100%;
+  display: flex; align-items: center; gap: 7px;
+  padding: 8px 4px;
+  margin: 0; border: none; background: transparent;
+  color: inherit; font-family: inherit; font-size: inherit; text-align: left;
+  cursor: pointer; border-radius: 8px;
+  transition: background 0.12s ease;
+}
+#flow-capsule-root .fc-acc-head:hover { background: rgba(255, 255, 255, 0.05); }
+#flow-capsule-root .fc-acc-title { font-size: 12.5px; font-weight: 600; color: #e8e8ec; flex: none; }
+#flow-capsule-root .fc-acc-sum { flex: 1 1 auto; min-width: 0; font-size: 11.5px; color: #9a9aa2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#flow-capsule-root .fc-acc-cost { flex: none; font-size: 11.5px; font-weight: 600; color: #d2d2d8; white-space: nowrap; }
+#flow-capsule-root .fc-chev { flex: none; font-size: 10px; color: #77777f; transition: transform 0.15s ease; margin-left: 1px; }
+#flow-capsule-root .fc-acc.fc-open .fc-chev { transform: rotate(90deg); }
+#flow-capsule-root .fc-acc-body { display: none; padding: 0 4px 9px; }
+#flow-capsule-root .fc-acc.fc-open .fc-acc-body { display: block; }
+
+/* 字段与下拉 */
+#flow-capsule-root .fc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 6px; }
+#flow-capsule-root .fc-grid + .fc-grid { margin-top: 5px; }
+#flow-capsule-root .fc-field { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+#flow-capsule-root .fc-field.fc-full { grid-column: 1 / -1; }
+#flow-capsule-root .fc-field-label { font-size: 10px; color: #85858d; padding-left: 1px; }
+#flow-capsule-root .fc-select {
+  appearance: none; -webkit-appearance: none;
+  width: 100%; height: 26px;
+  padding: 0 20px 0 7px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background-color: rgba(255, 255, 255, 0.04);
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' fill='none' stroke='%23909098' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 6px center;
+  color: #e8e8ec;
+  font-family: inherit; font-size: 11.5px; line-height: 1.2;
+  cursor: pointer; outline: none;
+  text-overflow: ellipsis;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+#flow-capsule-root .fc-select:hover { border-color: rgba(255, 255, 255, 0.22); background-color: rgba(255, 255, 255, 0.06); }
+#flow-capsule-root .fc-select:focus { border-color: #8ab4f8; }
+#flow-capsule-root .fc-select:disabled { opacity: 0.45; cursor: default; }
+#flow-capsule-root .fc-select option { background: #1b1b20; color: #e8e8ec; }
+#flow-capsule-root .fc-select.fc-accent { color: #e8e8ec; border-color: rgba(255, 255, 255, 0.16); }
+
+/* 最近一次生成：单行小字 */
+#flow-capsule-root .fc-last { border-top: 1px solid rgba(255, 255, 255, 0.07); padding: 7px 4px; font-size: 11px; color: #8d8d95; display: flex; gap: 6px; align-items: baseline; }
+#flow-capsule-root .fc-last-k { flex: none; color: #8a8a92; }
+#flow-capsule-root .fc-last-v { flex: 1 1 auto; min-width: 0; color: #b9b9c0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 历史记录：极简单行 */
+#flow-capsule-root .fc-hist-item { padding: 4px 0 5px; border-top: 1px dashed rgba(255, 255, 255, 0.06); }
+#flow-capsule-root .fc-hist-item:first-child { border-top: none; padding-top: 1px; }
+#flow-capsule-root .fc-hist-line { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: #cfcfd5; }
+#flow-capsule-root .fc-hist-line b { font-weight: 600; color: #e8e8ec; }
+#flow-capsule-root .fc-hist-sub { font-size: 10px; color: #7d7d85; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#flow-capsule-root .fc-empty { font-size: 11px; color: #7d7d85; padding: 2px 0 4px; }
