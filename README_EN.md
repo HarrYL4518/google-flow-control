@@ -12,6 +12,20 @@ Generate images through **Google Flow** from a plain sentence in **Antigravity**
 
 ---
 
+## Changelog
+
+### v1.0.1 — 2026-12-30 (latest)
+
+- Fixed leftover overlays between consecutive generations: after reading credit balance, `readCredits()` now clicks `.cdk-overlay-backdrop` and dispatches `Escape` to dismiss the account overlay, and waits 350ms instead of 250ms.
+- Fixed the settings-panel race: `panelOpen()` now only accepts visible `mat-button-toggle` controls whose text contains “图片 / 视频”, avoiding false positives from hidden or stale nodes.
+- Added `dismissOverlay()` to close all visible backdrops and dispatch `Escape`.
+- `ensurePanel()` now retries up to 3 times instead of once, clearing overlays before reopening the settings button, fixing intermittent “找不到图片/视频切换” errors.
+- `closePanel()` now also uses `dismissOverlay()`; the installer was rebuilt with the updated `flow-driver.mjs`.
+
+> Download the latest installer: [v1.0.1 Release](https://github.com/HarrYL4518/google-flow-control/releases/tag/v1.0.1) · Full history: [CHANGELOG.md](CHANGELOG.md)
+
+---
+
 ## Features
 
 - **Chat-native generation**
@@ -107,6 +121,7 @@ google-flow-control/
 ├─ dist/                        # packaged Windows one-click installer zip
 ├─ README.md                    # Chinese introduction
 ├─ README_EN.md                 # English introduction (this file)
+├─ CHANGELOG.md                 # Changelog
 └─ 安装方法与功能介绍.md          # full Chinese install & usage guide
 ```
 

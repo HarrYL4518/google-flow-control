@@ -12,6 +12,20 @@
 
 ---
 
+## 更新日志
+
+### v1.0.1 — 2026-12-30（最新）
+
+- 修复连续出图时的浮层残留：`readCredits()` 读取点数后会点击 `.cdk-overlay-backdrop` 并发送 `Escape` 关闭账号浮层，等待时间由 250ms 调为 350ms。
+- 修复设置面板竞态：`panelOpen()` 只认可见且包含“图片 / 视频”的 `mat-button-toggle`，不再被隐藏或残留节点误判。
+- 新增 `dismissOverlay()` 统一关闭所有可见遮罩并发送 `Escape`。
+- `ensurePanel()` 由单次尝试改为最多重试 3 次，失败时先清遮罩再重新点设置按钮，解决偶发“找不到图片/视频切换”。
+- `closePanel()` 关闭时同样调用 `dismissOverlay()`；安装包已用最新 `flow-driver.mjs` 重新打包。
+
+> 下载最新安装包：[v1.0.1 Release](https://github.com/HarrYL4518/google-flow-control/releases/tag/v1.0.1) · 完整记录：[CHANGELOG.md](CHANGELOG.md)
+
+---
+
 ## 功能特性
 
 - **对话直接出图**
@@ -107,6 +121,7 @@ google-flow-control/
 ├─ dist/                        # 打包好的 Windows 一键安装包 zip
 ├─ README.md                    # 中文介绍
 ├─ README_EN.md                 # English introduction
+├─ CHANGELOG.md                 # 更新日志 / Changelog
 └─ 安装方法与功能介绍.md          # 完整安装与使用文档
 ```
 
