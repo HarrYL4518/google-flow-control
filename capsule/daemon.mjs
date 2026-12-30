@@ -13,6 +13,7 @@ import path from 'node:path';
 import os from 'node:os';
 import http from 'node:http';
 import crypto from 'node:crypto';
+import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
   DEFAULT_CONFIG,
@@ -24,11 +25,14 @@ import {
   FLOW_GATHER_EXPR,
   FLOW_GATHER_AUTO_EXPR,
 } from './spec.mjs';
+import { APP_VERSION } from './version.mjs';
+import { CATALOG, normalizeLocale } from './i18n.mjs';
+import { checkLatestRelease, downloadAndInstall, cleanupTempDir, compareVersions } from './updater.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const ROOT = path.dirname(__filename);
 
-const VERSION_BASE = 'flow-capsule-1.1.0';
+const VERSION_BASE = 'flow-capsule-' + APP_VERSION;
 const ROOT_ID = 'flow-capsule-root';
 
 // ---------- CLI ----------
@@ -50,12 +54,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const STATE_PATH = path.join(ROOT, 'state.json');
 const LIVE_PATH = path.join(ROOT, 'live.json');
 const LOG_PATH = path.join(ROOT, 'daemon.log');
+const UPDATE_STATE_PATH = path.join(ROOT, 'update-state.json');
 const PID_PATH = path.join(os.tmpdir(), 'flow-capsule-daemon.pid');
 
 const DEFAULT_DATA_DIR = path.join(HOME, '.gemini', 'antigravity', 'plugin_data', 'google-flow-control');
 const DATA_DIR = getArg('--data-dir', process.env.FLOW_CONTROL_DATA || DEFAULT_DATA_DIR);
 const PLUGIN_CONFIG = path.join(DATA_DIR, 'config.json');
 const PLUGIN_HISTORY = path.join(DATA_DIR, 'history.json');
+const UI_LOCALE_PATH = path.join(DATA_DIR, 'ui_locale.json');
 
 const DEFAULT_STATE = { left: null, top: null, collapsed: true, dockWidth: 300 };
 const DEFAULT_LIVE = {
@@ -71,6 +77,7 @@ const DEFAULT_LIVE = {
   ratios: [],
   optionsSample: [],
   message: '尚未从 Flow 页面同步',
+  messageKey: 'noteRetry',
 };
 
 // ---------- Log ----------
@@ -167,8 +174,70 @@ function writeLive(live) {
 let cachedVersion = '';
 let cachedInjectScript = '';
 let cachedBundleSig = '';
+
+// ---------- UI locale + auto update state ----------
+let hostLocale = 'en';
+try {
+  const savedLocale = readJsonSafe(UI_LOCALE_PATH, null);
+  if (savedLocale && savedLocale.locale) hostLocale = normalizeLocale(savedLocale.locale);
+} catch {}
+
+const UPDATE_INTERVAL_OK = 6 * 60 * 60 * 1000;
+const UPDATE_RETRY_FAILED = 10 * 60 * 1000;
+let updateState = { status: 'idle', latestVersion: null, progress: 0, error: null, installedAt: null, checkedAt: null, assetUrl: null };
+let updateBusy = false;
+let updateRestarting = false;
+let updateCheckAttempt = 0;
+let updateCheckOk = 0;
+try {
+  const saved = readJsonSafe(UPDATE_STATE_PATH, null);
+  if (saved && typeof saved === 'object') {
+    updateState.latestVersion = saved.latestVersion || null;
+    updateState.installedAt = saved.installedAt || null;
+    updateState.checkedAt = saved.checkedAt || null;
+    updateState.assetUrl = saved.assetUrl || null;
+    if (saved.installedAt && Date.now() - Date.parse(saved.installedAt) < 60000) {
+      updateState.status = 'installed';
+      updateState.progress = 100;
+      updateState.latestVersion = saved.latestVersion || null;
+    } else if (saved.latestVersion && compareVersions(saved.latestVersion, APP_VERSION) > 0 && saved.assetUrl) {
+      updateState.status = 'available';
+      updateState.latestVersion = saved.latestVersion;
+      updateState.assetUrl = saved.assetUrl;
+    }
+  }
+} catch {}
+
+function saveUpdateState() {
+  try {
+    writeFileAtomic(UPDATE_STATE_PATH, JSON.stringify({
+      status: updateState.status,
+      latestVersion: updateState.latestVersion,
+      progress: updateState.progress,
+      error: updateState.error,
+      installedAt: updateState.installedAt,
+      checkedAt: updateState.checkedAt,
+      assetUrl: updateState.assetUrl,
+    }, null, 2));
+  } catch {}
+}
+
+function setHostLocale(raw) {
+  if (!raw) return;
+  const next = normalizeLocale(raw);
+  if (!next) return;
+  let fileExists = false;
+  try { fileExists = fs.existsSync(UI_LOCALE_PATH); } catch {}
+  if (next === hostLocale && fileExists) return;
+  hostLocale = next;
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    writeFileAtomic(UI_LOCALE_PATH, JSON.stringify({ locale: next, updatedAt: new Date().toISOString() }, null, 2));
+  } catch (e) { log('write ui locale failed', String(e)); }
+}
+
 function rebuildBundleIfNeeded() {
-  const files = ['capsule.js', 'capsule.css', 'spec.mjs'].map((f) => path.join(ROOT, f));
+  const files = ['capsule.js', 'capsule.css', 'spec.mjs', 'i18n.mjs', 'version.mjs'].map((f) => path.join(ROOT, f));
   const sig = files.map((f) => { try { const st = fs.statSync(f); return `${st.mtimeMs}:${st.size}`; } catch { return '0:0'; } }).join('|');
   if (sig === cachedBundleSig && cachedInjectScript) return false;
 
@@ -177,13 +246,128 @@ function rebuildBundleIfNeeded() {
   const hash = crypto.createHash('sha256').update(runtimeSrc).update(cssText).digest('hex').slice(0, 8);
   cachedVersion = `${VERSION_BASE}-${hash}`;
 
-  const boot = { version: cachedVersion, cssText };
+  const boot = { version: cachedVersion, cssText, catalog: CATALOG, appVersion: APP_VERSION };
   const marker = '})(__FLOW_CAPSULE_BOOT__);';
   cachedInjectScript = runtimeSrc.includes(marker)
     ? runtimeSrc.replace(marker, () => `})(${JSON.stringify(boot)});`)
     : runtimeSrc;
   cachedBundleSig = sig;
   return true;
+}
+
+async function checkForUpdate(force = false) {
+  if (updateBusy || updateRestarting) return;
+  const now = Date.now();
+  if (updateState.status === 'installed' && updateState.installedAt) {
+    const t0 = Date.parse(updateState.installedAt);
+    if (Number.isFinite(t0) && now - t0 < 60000) return;
+  }
+  if (updateState.status === 'downloading' || updateState.status === 'installing') return;
+  if (!force) {
+    if (updateCheckOk && now - updateCheckOk < UPDATE_INTERVAL_OK) return;
+    if (!updateCheckOk && updateCheckAttempt && now - updateCheckAttempt < UPDATE_RETRY_FAILED) return;
+  }
+  updateCheckAttempt = now;
+  try {
+    const rel = await checkLatestRelease();
+    updateCheckOk = Date.now();
+    updateState.checkedAt = new Date().toISOString();
+    if (compareVersions(rel.version, APP_VERSION) > 0 && rel.assetUrl) {
+      const same = updateState.latestVersion === rel.version && updateState.status === 'available';
+      updateState.latestVersion = rel.version;
+      updateState.assetUrl = rel.assetUrl;
+      updateState.error = null;
+      updateState.progress = 0;
+      if (!same) updateState.status = 'available';
+      pendingPush = true;
+      log('update available:', rel.version);
+    } else {
+      updateState.status = 'idle';
+      updateState.latestVersion = null;
+      updateState.assetUrl = null;
+      updateState.error = null;
+      updateState.progress = 0;
+      pendingPush = true;
+    }
+    saveUpdateState();
+  } catch (e) {
+    log('update check failed:', String(e && e.message ? e.message : e).slice(0, 180));
+  }
+}
+
+function respawnDaemon() {
+  try {
+    const childArgs = [path.join(ROOT, 'daemon.mjs'), ...process.argv.slice(2).filter((a) => a !== '--once')];
+    const child = spawn(process.execPath, childArgs, {
+      cwd: ROOT,
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: true,
+      env: process.env,
+    });
+    child.unref();
+    log('update respawn requested');
+    setTimeout(() => process.exit(0), 500);
+  } catch (e) {
+    log('update respawn failed:', String(e));
+  }
+}
+
+async function installUpdate() {
+  if (updateBusy || updateRestarting) return;
+  if (!updateState.latestVersion || !updateState.assetUrl) await checkForUpdate(true);
+  if (!updateState.latestVersion || !updateState.assetUrl) return;
+  updateBusy = true;
+  updateState.status = 'downloading';
+  updateState.progress = 0;
+  updateState.error = null;
+  pendingPush = true;
+  pushSnapshotToAll(true);
+  let lastPush = 0;
+  try {
+    const result = await downloadAndInstall({
+      version: updateState.latestVersion,
+      assetUrl: updateState.assetUrl,
+      capsuleDir: ROOT,
+      onProgress: ({ percent }) => {
+        updateState.progress = Math.max(0, Math.min(100, Number(percent) || 0));
+        const now = Date.now();
+        if (now - lastPush > 220) { lastPush = now; pendingPush = true; }
+      },
+    });
+    updateState.status = 'installed';
+    updateState.progress = 100;
+    updateState.installedAt = new Date().toISOString();
+    updateState.error = null;
+    pendingPush = true;
+    saveUpdateState();
+    log('update installed:', result.version);
+    pushSnapshotToAll(true);
+    cleanupTempDir(result.tempDir);
+    if (!RUN_ONCE) {
+      updateRestarting = true;
+      setTimeout(() => respawnDaemon(), 1500);
+    }
+  } catch (e) {
+    const err = String(e && e.message ? e.message : e).slice(0, 180);
+    updateState.status = 'error';
+    updateState.error = err;
+    updateState.progress = 0;
+    pendingPush = true;
+    saveUpdateState();
+    log('update failed:', err);
+    pushSnapshotToAll(true);
+    setTimeout(() => {
+      if (updateState.status === 'error') {
+        updateState.status = 'available';
+        updateState.error = null;
+        updateState.progress = 0;
+        pendingPush = true;
+      }
+    }, 8000);
+  } finally {
+    updateBusy = false;
+  }
 }
 
 /** schema 合并 live 里识别到的新模型/新比例 */
@@ -216,11 +400,20 @@ function buildSnapshot() {
   const videoCost = estimateVideoCost(config.videoModel, config.videoResolution, config.videoDuration, config.videoCount);
   return {
     version: cachedVersion,
+    appVersion: APP_VERSION,
     config,
     history: readPluginHistory().slice(0, 8),
     state: readCapsuleState(),
     schema,
     live,
+    update: {
+      currentVersion: APP_VERSION,
+      status: updateState.status,
+      latestVersion: updateState.latestVersion,
+      progress: updateState.progress,
+      error: updateState.error,
+      installedAt: updateState.installedAt,
+    },
     cost: {
       image: { points: 0, detail: `${config.imageModel} · ${config.imageResolution || '无分辨率'} · 思考${config.imageThinking || '无'} · ${config.imageCount}` },
       video: videoCost,
@@ -454,7 +647,7 @@ async function refreshFromFlow() {
         parsed = mergeParsed(parsed, auto.parsed);
         log('refresh via hidden tab ok', JSON.stringify({ credits: auto.parsed.credits, reset: auto.parsed.creditsReset, models: auto.parsed.models }));
       } else if (!parsed) {
-        writeLive({ ...prev, ok: false, updatedAt: nowIso, message: (auto && auto.error) || '没读到 Flow 数据，稍后再试' });
+        writeLive({ ...prev, ok: false, updatedAt: nowIso, source: null, messageKey: 'errRead', message: '' });
         pendingPush = true;
         log('refresh failed:', (auto && auto.error) || 'no data');
         return;
@@ -463,7 +656,7 @@ async function refreshFromFlow() {
 
     const gotSomething = parsed.credits !== null || parsed.models.length > 0 || parsed.ratios.length > 0 || parsed.costNow !== null;
     if (!gotSomething) {
-      writeLive({ ...prev, ok: false, updatedAt: nowIso, message: '连上了 Flow，但页面没显示点数/模型，稍后再点刷新' });
+      writeLive({ ...prev, ok: false, updatedAt: nowIso, source: null, messageKey: 'errNotShown', message: '' });
       pendingPush = true;
       return;
     }
@@ -481,13 +674,14 @@ async function refreshFromFlow() {
       models: parsed.models,
       ratios: parsed.ratios,
       optionsSample: parsed.optionsSample,
+      messageKey: null,
       message: `已同步 · 剩余 ${credits ?? '未显示'} 点${creditsReset ? ' · 重置 ' + creditsReset : ''}${parsed.costNow !== null ? ' · 当前设置生成消耗 ' + parsed.costNow + ' 点' : ''}`,
     };
     writeLive(live);
     pendingPush = true;
     log('refresh ok', JSON.stringify({ via: live.source, credits: live.credits, reset: live.creditsReset, models: live.models }));
   } catch (e) {
-    writeLive({ ...prev, ok: false, updatedAt: nowIso, message: `刷新出错：${String(e)}` });
+    writeLive({ ...prev, ok: false, updatedAt: nowIso, source: null, messageKey: 'errRefresh', message: '' });
     pendingPush = true;
   } finally {
     refreshing = false;
@@ -501,7 +695,11 @@ function handleBindingPayload(raw) {
   switch (msg.type) {
     case 'hello':
     case 'get':
+      if (msg.locale) setHostLocale(msg.locale);
       pendingPush = true;
+      if (!updateCheckOk && Date.now() - updateCheckAttempt > UPDATE_RETRY_FAILED) {
+        setTimeout(() => { checkForUpdate(false).catch(() => {}); }, 80);
+      }
       break;
     case 'setConfig':
       updatePluginConfig(msg.patch || {});
@@ -514,6 +712,9 @@ function handleBindingPayload(raw) {
       break;
     case 'refresh':
       refreshFromFlow().catch((e) => log('refresh err', String(e))).finally(() => { pendingPush = true; });
+      break;
+    case 'installUpdate':
+      installUpdate().catch((e) => log('install update err', String(e)));
       break;
     default:
       break;
@@ -597,7 +798,7 @@ function attachTarget(target) {
 let isSyncing = false;
 let tick = 0;
 async function sync() {
-  if (isSyncing) return;
+  if (isSyncing || updateRestarting) return;
   isSyncing = true;
   try {
     const bundleChanged = rebuildBundleIfNeeded();
@@ -633,11 +834,17 @@ rebuildBundleIfNeeded();
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(__filename);
 if (isMain) {
-  log(`daemon started pid=${process.pid} version=${cachedVersion} dataDir=${DATA_DIR}`);
+  log(`daemon started pid=${process.pid} version=${cachedVersion} app=${APP_VERSION} dataDir=${DATA_DIR}`);
+  try {
+    const savedLocale = readJsonSafe(UI_LOCALE_PATH, null);
+    if (savedLocale && savedLocale.locale) hostLocale = normalizeLocale(savedLocale.locale);
+  } catch {}
   await sync();
   if (RUN_ONCE) {
     setTimeout(() => { for (const [, e] of attached) { try { e.ws.close(); } catch {} } process.exit(0); }, 1200);
   } else {
+    setTimeout(() => { checkForUpdate(false).catch(() => {}); }, 2000);
+    setInterval(() => { checkForUpdate(false).catch(() => {}); }, 30 * 60 * 1000);
     setInterval(() => { sync().catch(() => {}); }, 700);
   }
 }

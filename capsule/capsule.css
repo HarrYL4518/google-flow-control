@@ -39,13 +39,14 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #6b7280;
-  box-shadow: 0 0 0 1.5px rgba(22, 23, 28, 0.95);
+  background: #34e07d;
+  box-shadow: 0 0 0 1.5px rgba(22, 23, 28, 0.95), 0 0 5px rgba(52, 224, 125, 0.7);
   pointer-events: none;
+  display: none;
 }
-#flow-capsule-fab .fc-fab-dot.ok { background: #34e07d; box-shadow: 0 0 0 1.5px rgba(22, 23, 28, 0.95), 0 0 5px rgba(52, 224, 125, 0.7); }
-#flow-capsule-fab .fc-fab-dot.err { background: #f2994a; }
-#flow-capsule-fab .fc-fab-dot.busy { background: #7a9bff; animation: fc-pulse 0.9s ease-in-out infinite; }
+/* 只有检测到新版本（含下载/安装/待重试）才亮绿点；平时和更新完成后都不显示 */
+#flow-capsule-fab .fc-fab-dot.fc-update-dot { display: block; }
+#flow-capsule-fab .fc-fab-dot.fc-pulse { animation: fc-pulse 0.9s ease-in-out infinite; }
 @keyframes fc-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
 
 /* 顶栏锚点找不到时的兜底：固定悬浮小按钮 */
@@ -72,7 +73,7 @@
   font-size: 12.5px;
   line-height: 1.45;
   color: #e6e6ea;
-  text-align: left;
+  text-align: start;
   -webkit-user-select: none;
   user-select: none;
   -webkit-app-region: no-drag;
@@ -165,10 +166,53 @@
 #flow-capsule-root .fc-refresh.fc-spinning { animation: fc-spin 0.8s linear infinite; pointer-events: none; opacity: 0.85; }
 @keyframes fc-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
-/* 同步说明小字 */
-#flow-capsule-root .fc-note { font-size: 10.5px; color: #85858d; padding: 0 2px 7px; line-height: 1.45; word-break: break-word; }
+/* 同步说明小字 + 右侧自动更新小胶囊 */
+#flow-capsule-root .fc-note-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 0 2px 7px; min-width: 0;
+}
+#flow-capsule-root .fc-note {
+  flex: 1 1 auto; min-width: 0; padding: 0;
+  font-size: 10.5px; color: #85858d; line-height: 1.45;
+  word-break: break-word; overflow-wrap: anywhere;
+}
 #flow-capsule-root .fc-note.ok { color: #85858d; }
 #flow-capsule-root .fc-note.err { color: #f28b82; }
+#flow-capsule-root .fc-update {
+  appearance: none; -webkit-appearance: none;
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 2px;
+  height: 18px; padding: 0 6px 0 5px; margin: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(72, 235, 151, 0.72);
+  background: rgba(55, 210, 130, 0.07);
+  color: #65f0a4;
+  font-family: inherit; font-size: 9.5px; font-weight: 700; line-height: 1;
+  letter-spacing: 0.1px; white-space: nowrap;
+  max-width: 58%; overflow: hidden;
+  cursor: pointer; outline: none;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+#flow-capsule-root .fc-update[hidden] { display: none; }
+#flow-capsule-root .fc-update:hover {
+  background: rgba(55, 210, 130, 0.15);
+  border-color: rgba(110, 255, 175, 0.95);
+  color: #8cffc0;
+}
+#flow-capsule-root .fc-update:disabled { cursor: default; opacity: 0.92; }
+#flow-capsule-root .fc-update-ic {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 10px; height: 10px; color: #7dffb4;
+  filter: drop-shadow(0 0 2px rgba(80, 255, 160, 0.24));
+}
+#flow-capsule-root .fc-update-ic svg { width: 10px; height: 10px; display: block; }
+#flow-capsule-root .fc-update-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#flow-capsule-root .fc-update[data-state="error"] {
+  border-color: rgba(255, 130, 120, 0.7);
+  background: rgba(255, 100, 90, 0.06);
+  color: #ff9a92;
+}
+#flow-capsule-root .fc-update[data-state="error"] .fc-update-ic { color: #ffb0a8; }
+#flow-capsule-root .fc-update[data-state="installed"] { border-color: rgba(72, 235, 151, 0.5); color: #65f0a4; }
 
 /* 折叠行 */
 #flow-capsule-root .fc-acc { border-top: 1px solid rgba(255, 255, 255, 0.07); }
@@ -218,6 +262,12 @@
 #flow-capsule-root .fc-select:disabled { opacity: 0.45; cursor: default; }
 #flow-capsule-root .fc-select option { background: #1b1b20; color: #e8e8ec; }
 #flow-capsule-root .fc-select.fc-accent { color: #e8e8ec; border-color: rgba(255, 255, 255, 0.16); }
+
+/* RTL 镜像：下拉箭头与内边距 */
+#flow-capsule-root[dir="rtl"] .fc-select { padding: 0 7px 0 20px; background-position: left 6px center; }
+#flow-capsule-root[dir="rtl"] .fc-chev { margin-left: 0; margin-right: 1px; }
+#flow-capsule-root[dir="rtl"] .fc-acc-head { text-align: right; }
+#flow-capsule-root[dir="rtl"] .fc-acc.fc-open .fc-chev { transform: rotate(-90deg); }
 
 /* 最近一次生成：单行小字 */
 #flow-capsule-root .fc-last { border-top: 1px solid rgba(255, 255, 255, 0.07); padding: 7px 4px; font-size: 11px; color: #8d8d95; display: flex; gap: 6px; align-items: baseline; }
