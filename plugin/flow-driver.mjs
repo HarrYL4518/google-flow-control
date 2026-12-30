@@ -10,6 +10,9 @@ import os from 'node:os';
 import { IMAGE_MODELS } from './spec.mjs';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// 默认温和拟人：所有操作停顿在区间内随机，避免固定毫秒节奏；状态轮询仍由页面条件决定。
+const randBetween = (min, max) => min + Math.random() * (max - min);
+const humanSleep = async (min, max) => sleep(Math.round(randBetween(min, max)));
 const TAB_KEY = 'flow-capsule-generate';
 const TITLE = 'Flow 图片生成';
 const FLOW_URL_RE = /^https:\/\/(flow\.google\.com|labs\.google\.com\/fx\/tools\/flow)/;
@@ -147,7 +150,7 @@ async function acquireHiddenTab(port, log, startUrl) {
   let otherNew = null;
   const t0 = Date.now();
   while (Date.now() - t0 < 30000 && !target) {
-    await sleep(500);
+    await humanSleep(380, 650);
     let list = [];
     try { list = await listTargets(port); } catch {}
     const fresh = list.filter((t) => t.type === 'page' && t.webSocketDebuggerUrl && !beforeIds.has(t.id));
@@ -171,9 +174,9 @@ async function acquireHiddenTab(port, log, startUrl) {
     let cur = null;
     try { const l = await listTargets(port); cur = l.find((t) => t.id === target.id); } catch {}
     if (cur && cur.title && cur.title !== 'about:blank' && FLOW_URL_RE.test(cur.url || '')) break;
-    await sleep(400);
+    await humanSleep(320, 520);
   }
-  await sleep(600);
+  await humanSleep(480, 760);
   return { main, target };
 }
 
@@ -200,17 +203,19 @@ async function readCredits(cdp) {
   try {
     const raw = await cdp.eval(`(async()=>{
       const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+      const hp=(a,b)=>sleep(Math.round(a+Math.random()*(b-a)));
       try{
         const btn=document.querySelector('.header-user-button');
         if(!btn) return JSON.stringify({err:'找不到账号按钮'});
-        btn.click(); await sleep(900);
+        await hp(260,620);
+        btn.click(); await hp(680,1150);
         let t=document.body.innerText;
-        if(!/Google Flow\\s*点数/.test(t)){ await sleep(800); t=document.body.innerText; }
+        if(!/Google Flow\\s*点数/.test(t)){ await hp(620,1050); t=document.body.innerText; }
         document.body.click();
         const bd=document.querySelector('.cdk-overlay-backdrop');
         if(bd) bd.click();
         document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
-        await sleep(350);
+        await hp(260,460);
         return JSON.stringify({text:t});
       }catch(e){return JSON.stringify({err:String(e)})}
     })()`, 12000);
@@ -248,7 +253,7 @@ async function waitFlowReady(cdp, timeoutMs = 40000) {
     last = s;
     if (s.ready || s.home) return s;
     if (s.loggedOut) throw new Error('Flow 页面显示未登录，请先在反重力内置浏览器里登录 Google 账号');
-    await sleep(900);
+    await humanSleep(720, 1080);
   }
   throw new Error(`Flow 页面没有就绪（当前 ${String(last && last.href || '').slice(0, 80)}${last && last.err ? '，' + String(last.err).slice(0, 120) : ''}）`);
 }
@@ -263,7 +268,7 @@ async function ensureProjectPage(cdp, dataDir, log) {
     // 保存的项目地址可能失效或页面改版：回到 Flow 首页再进/新建项目
     log && log('项目页没就绪，回 Flow 首页重试: ' + msg.slice(0, 80));
     await cdp.eval(`(()=>{try{location.href='https://flow.google.com/';return 'go'}catch(e){return 'err'}})()`, 8000).catch(() => {});
-    await sleep(2500);
+    await humanSleep(2000, 2800);
     try {
       st = await waitFlowReady(cdp, 90000);
     } catch (e2) {
@@ -280,13 +285,13 @@ async function ensureProjectPage(cdp, dataDir, log) {
     for (let i = 0; i < 20 && !clicked; i++) {
       const r = await cdp.eval(`(()=>{const b=document.querySelector('.projects-grid-new-project-button');if(b){b.click();return 'clicked'}return 'no'})()`, 8000).catch(() => 'err');
       clicked = r === 'clicked';
-      if (!clicked) await sleep(700);
+      if (!clicked) await humanSleep(480, 900);
     }
     if (!clicked) throw new Error('Flow 首页找不到“新建项目”按钮（页面可能改版或没加载完）');
     // 等新项目页加载完（要看到 /project/ 地址，且编辑器就绪）
     const t0 = Date.now();
     while (Date.now() - t0 < 60000) {
-      await sleep(1000);
+      await humanSleep(820, 1250);
       let cur = null;
       try {
         cur = await evalJson(cdp, `(()=>JSON.stringify({href:location.href,ready:!!(document.querySelector('.ProseMirror')&&document.querySelector('.settings-trigger-button')),home:!!document.querySelector('.projects-grid-new-project-button'),loggedOut:/accounts\\.google\\.com|signin/i.test(location.href)}))()`, 8000);
@@ -310,6 +315,7 @@ async function ensureProjectPage(cdp, dataDir, log) {
 async function applyImageSettings(cdp, cfg) {
   const expr = `(async()=>{
     const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+    const hp=(a,b)=>sleep(Math.round(a+Math.random()*(b-a)));
     const txt=(s)=>String(s||'').replace(/\\s+/g,' ').trim();
     const vis=(e)=>{try{const r=e.getBoundingClientRect();return r.width>0&&r.height>0}catch{return false}};
     const cfg=${JSON.stringify({ imageModel: cfg.imageModel, imageAspectRatio: cfg.imageAspectRatio, imageResolution: cfg.imageResolution, imageThinking: cfg.imageThinking, imageCount: cfg.imageCount })};
@@ -320,7 +326,7 @@ async function applyImageSettings(cdp, cfg) {
       const bds=[...document.querySelectorAll('.cdk-overlay-backdrop')].filter(vis);
       for(const bd of bds){ try{ bd.click(); }catch{} }
       try{ document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})); }catch{}
-      if(bds.length) await sleep(300);
+      if(bds.length) await hp(220,420);
     }
     async function ensurePanel(){
       if(panelOpen()) return true;
@@ -329,24 +335,24 @@ async function applyImageSettings(cdp, cfg) {
         const tr=document.querySelector('.settings-trigger-button');
         if(!tr) return false;
         tr.click();
-        for(let i=0;i<16&&!panelOpen();i++) await sleep(150);
+        for(let i=0;i<16&&!panelOpen();i++) await hp(125,195);
         if(panelOpen()) return true;
         await dismissOverlay();
-        await sleep(250);
+        await hp(220,400);
       }
       return panelOpen();
     }
     async function closePanel(){
       document.body.click();
       await dismissOverlay();
-      await sleep(300);
+      await hp(250,460);
     }
     async function waitSel(sel, pred, tries=20, gap=150){
       for(let i=0;i<tries;i++){
         const els=[...document.querySelectorAll(sel)].filter(vis);
         const hit=pred?els.find(pred):els[0];
         if(hit) return hit;
-        await sleep(gap);
+        await hp(gap*0.82, gap*1.32);
       }
       return null;
     }
@@ -355,7 +361,7 @@ async function applyImageSettings(cdp, cfg) {
     await ensurePanel();
     let imgToggle=[...document.querySelectorAll('mat-button-toggle')].filter(vis).find((e)=>/图片/.test(txt(e.innerText)));
     if(imgToggle){
-      if(!isChecked(imgToggle)){ const b=imgToggle.querySelector('button'); if(b){b.click(); await sleep(500); log.push('mode->图片');} }
+      if(!isChecked(imgToggle)){ const b=imgToggle.querySelector('button'); if(b){ await hp(180,420); b.click(); await hp(430,780); log.push('mode->图片');} }
       else log.push('mode:图片(已是)');
     } else errs.push('找不到图片/视频切换');
 
@@ -367,13 +373,14 @@ async function applyImageSettings(cdp, cfg) {
       const cur=(ratioBtn.getAttribute('aria-label')||'');
       if(cur==='宽高比：'+cfg.imageAspectRatio.split(' ')[0]) log.push('ratio:已是 '+cfg.imageAspectRatio);
       else{
+        await hp(180,420);
         ratioBtn.click();
         const panel=await waitSel('.aspect-ratio-menu-panel', null, 20, 200);
         if(panel){
           const items=[...panel.querySelectorAll('button[role="menuitemradio"], button.mat-mdc-menu-item')].filter(vis);
           const target=items.find((e)=>txt(e.innerText)===cfg.imageAspectRatio) || items.find((e)=>txt(e.innerText).replace(/\\s+/g,'')===cfg.imageAspectRatio.replace(/\\s+/g,''));
-          if(target){ target.click(); await sleep(800); log.push('ratio->'+cfg.imageAspectRatio); }
-          else { errs.push('比例选项里找不到 '+cfg.imageAspectRatio+'（现有: '+items.map((e)=>txt(e.innerText)).join('|')+'）'); document.body.click(); await sleep(250); }
+          if(target){ await hp(220,480); target.click(); await hp(680,1120); log.push('ratio->'+cfg.imageAspectRatio); }
+          else { errs.push('比例选项里找不到 '+cfg.imageAspectRatio+'（现有: '+items.map((e)=>txt(e.innerText)).join('|')+'）'); document.body.click(); await hp(220,400); }
         } else errs.push('宽高比菜单没弹出来');
       }
     } else errs.push('找不到宽高比按钮');
@@ -384,18 +391,19 @@ async function applyImageSettings(cdp, cfg) {
     if(modelBtn){
       if(txt(modelBtn.innerText).includes(cfg.imageModel)) log.push('model:已是 '+cfg.imageModel);
       else{
+        await hp(180,420);
         modelBtn.click();
         const items=await (async()=>{
           for(let i=0;i<20;i++){
             const list=[...document.querySelectorAll('button[role="menuitem"]')].filter(vis).filter((e)=>/Nano Banana|Veo|Omni|Imagen/.test(txt(e.innerText)));
             if(list.length) return list;
-            await sleep(150);
+            await hp(120,190);
           }
           return [];
         })();
         const target=items.find((e)=>txt(e.innerText).replace(/^[^A-Za-z0-9]+/,'').trim()===cfg.imageModel) || items.find((e)=>txt(e.innerText).includes(cfg.imageModel));
-        if(target){ target.click(); await sleep(1000); log.push('model->'+cfg.imageModel); }
-        else { errs.push('模型菜单里找不到 '+cfg.imageModel+'（现有: '+items.map((e)=>txt(e.innerText)).join('|')+'）'); document.body.click(); await sleep(250); }
+        if(target){ await hp(260,560); target.click(); await hp(820,1380); log.push('model->'+cfg.imageModel); }
+        else { errs.push('模型菜单里找不到 '+cfg.imageModel+'（现有: '+items.map((e)=>txt(e.innerText)).join('|')+'）'); document.body.click(); await hp(220,400); }
       }
     } else errs.push('找不到模型选择按钮');
 
@@ -408,14 +416,15 @@ async function applyImageSettings(cdp, cfg) {
       if(isChecked(bt)){ log.push(what+':已是 '+label); return; }
       const b=bt.querySelector('button');
       if(!b){ errs.push(what+' '+label+' 不可点'); return; }
-      b.click(); await sleep(450);
+      await hp(160,360);
+      b.click(); await hp(360,680);
       if(isChecked(bt)) log.push(what+'->'+label); else errs.push(what+' 设置 '+label+' 没生效');
     }
     await setToggle(cfg.imageResolution, '分辨率');
     await setToggle(cfg.imageThinking, '思考等级');
     await setToggle(cfg.imageCount, '数量');
 
-    await sleep(700);
+    await hp(580,980);
     const trigger=document.querySelector('.settings-trigger-button');
     const triggerText=txt(trigger?trigger.innerText:'');
     const bodyTxt=txt(document.body.innerText);
@@ -442,21 +451,35 @@ async function fillPrompt(cdp, prompt) {
   const clean = String(prompt || '').replace(/\s+/g, ' ').trim();
   const raw = await evalJson(cdp, `(async()=>{
     const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+    const hp=(a,b)=>sleep(Math.round(a+Math.random()*(b-a)));
     try{
       const pm=document.querySelector('.ProseMirror');
       if(!pm) return JSON.stringify({err:'找不到提示词输入框'});
-      pm.focus(); await sleep(180);
+      pm.focus(); await hp(220,480);
       const range=document.createRange(); range.selectNodeContents(pm);
       const sel=window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
       try{ document.execCommand('delete'); }catch{}
-      await sleep(120);
-      const ok=document.execCommand('insertText', false, ${JSON.stringify(clean)});
-      await sleep(700);
+      await hp(140,300);
+      // 分小段写入，段间随机停顿，模拟真人输入而不是一次性粘贴
+      const chars=Array.from(${JSON.stringify(clean)});
+      let ok=true, chunks=0;
+      for(let i=0;i<chars.length;){
+        const remain=chars.length-i;
+        const n=Math.min(remain, 1+Math.floor(Math.random()*5));
+        const chunk=chars.slice(i,i+n).join('');
+        if(!document.execCommand('insertText', false, chunk)) ok=false;
+        chunks++; i+=n;
+        if(i<chars.length){
+          await hp(38,105);
+          if(Math.random()<0.12) await hp(160,360);
+        }
+      }
+      await hp(520,880);
       const text=String(pm.innerText||'').replace(/\\u200b/g,'').replace(/\\s+/g,' ').trim();
       const btn=document.querySelector('button.generate-icon-button');
-      return JSON.stringify({ok,text,hasBtn:!!btn,btnDisabled:btn?!!btn.disabled:null});
+      return JSON.stringify({ok,chunks,text,hasBtn:!!btn,btnDisabled:btn?!!btn.disabled:null});
     }catch(e){return JSON.stringify({err:String(e)})}
-  })()`, 20000);
+  })()`, 120000);
   if (raw.err) throw new Error(raw.err);
   if (!raw.text || raw.text.replace(/\s+/g, ' ').trim().slice(0, 40) !== clean.slice(0, 40)) {
     throw new Error(`提示词没能写入 Flow 输入框（当前内容: ${String(raw.text || '').slice(0, 60)}）`);
@@ -471,15 +494,34 @@ async function clickGenerate(cdp) {
     const b=document.querySelector('button.generate-icon-button');
     if(!b) return JSON.stringify({err:'找不到生成按钮'});
     const r=b.getBoundingClientRect();
-    return JSON.stringify({x:r.x+r.width/2,y:r.y+r.height/2,disabled:!!b.disabled,w:r.width,h:r.height});
+    return JSON.stringify({x:r.x+r.width/2,y:r.y+r.height/2,disabled:!!b.disabled,w:r.width,h:r.height,vw:window.innerWidth||1280,vh:window.innerHeight||800});
   })()`, 10000);
   if (pos.err) throw new Error(pos.err);
   if (pos.disabled) throw new Error('生成按钮不可用');
-  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: pos.x, y: pos.y, button: 'none' }, 8000);
-  await sleep(120);
-  await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: pos.x, y: pos.y, button: 'left', clickCount: 1 }, 8000);
-  await sleep(90);
-  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pos.x, y: pos.y, button: 'left', clickCount: 1 }, 8000);
+
+  // 拟人鼠标：从输入区附近随机起点，沿一条带随机弧度的轨迹分步移动到按钮，再随机停顿后按下。
+  const sx = Math.min(Math.max(pos.vw * randBetween(0.30, 0.58), 12), pos.vw - 12);
+  const sy = Math.min(Math.max(pos.vh * randBetween(0.52, 0.78), 12), pos.vh - 12);
+  const tx = Math.min(Math.max(pos.x + randBetween(-pos.w * 0.10, pos.w * 0.10), 2), pos.vw - 2);
+  const ty = Math.min(Math.max(pos.y + randBetween(-pos.h * 0.10, pos.h * 0.10), 2), pos.vh - 2);
+  const c1x = sx + (tx - sx) * 0.28 + randBetween(-42, 42);
+  const c1y = sy + (ty - sy) * 0.18 + randBetween(-36, 36);
+  const c2x = sx + (tx - sx) * 0.72 + randBetween(-34, 34);
+  const c2y = sy + (ty - sy) * 0.82 + randBetween(-30, 30);
+  const steps = 10 + Math.floor(randBetween(0, 8));
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    const u = 1 - t;
+    const x = u * u * u * sx + 3 * u * u * t * c1x + 3 * u * t * t * c2x + t * t * t * tx;
+    const y = u * u * u * sy + 3 * u * u * t * c1y + 3 * u * t * t * c2y + t * t * t * ty;
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'none' }, 8000);
+    await humanSleep(11, 30);
+    if (i > 2 && i < steps - 1 && Math.random() < 0.10) await humanSleep(45, 110);
+  }
+  await humanSleep(180, 420);
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: tx, y: ty, button: 'left', clickCount: 1 }, 8000);
+  await humanSleep(65, 135);
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: tx, y: ty, button: 'left', clickCount: 1 }, 8000);
 }
 
 const PROBE_JOB_EXPR = `(()=>{
@@ -502,7 +544,7 @@ async function waitGeneration(cdp, baselineIds, expected, log, maxWaitMs = 30000
   let stableSince = 0;
   let lastNewCount = 0;
   while (Date.now() - t0 < maxWaitMs) {
-    await sleep(1800);
+    await humanSleep(1500, 2350);
     const st = await probeJob(cdp);
     if (st.err) { last = st; continue; }
     const newTiles = st.tiles.filter((t) => !baselineIds.has(t.id));
@@ -515,6 +557,10 @@ async function waitGeneration(cdp, baselineIds, expected, log, maxWaitMs = 30000
       if (!stableSince) stableSince = Date.now();
       if (Date.now() - stableSince > 9000) return { done: true, state: st, partial: true };
     }
+  }
+  if (log) {
+    const tail = String(last.tail || '').replace(/\s+/g, ' ').slice(-220);
+    log(`wait timeout state: loading=${last.loading} pcts=${JSON.stringify(last.pct || [])} pm="${String(last.pmText || '').slice(0, 40)}" err=${last.err || ''} tail=${tail}`);
   }
   const newTiles = (last.tiles || []).filter((t) => !baselineIds.has(t.id));
   return { done: newTiles.length > 0, state: { ...last, newTiles }, timedOut: true };
@@ -630,6 +676,7 @@ export async function runFlowImageGeneration({ dataDir, config, prompt, log = ()
     if (!cleanPrompt) return { ok: false, error: '提示词是空的', logs };
     await fillPrompt(cdp, cleanPrompt);
     pushLog('prompt filled');
+    await humanSleep(350, 780);
 
     // 提交
     const submitTime = new Date().toISOString();
@@ -637,26 +684,34 @@ export async function runFlowImageGeneration({ dataDir, config, prompt, log = ()
     pushLog('generate clicked at ' + submitTime);
 
     // 确认提交成功（输入框清空 / 出现已加入队列 / 出现进度）
-    let accepted = false;
+    let accepted = false, acceptReason = '';
     for (let i = 0; i < 16 && !accepted; i++) {
-      await sleep(500);
+      await humanSleep(430, 720);
       const pr = await probeJob(cdp);
       const newNow = (pr.tiles || []).filter((t) => !baselineIds.has(t.id));
-      if (!pr.pmText || /已加入队列|正在生成/.test(pr.tail || '') || (pr.loading || 0) > 0 || newNow.length > 0) accepted = true;
+      if (!pr.pmText) { accepted = true; acceptReason = 'prompt box cleared'; }
+      else if (/已加入队列|正在生成/.test(pr.tail || '')) { accepted = true; acceptReason = 'queue text'; }
+      else if ((pr.loading || 0) > 0) { accepted = true; acceptReason = 'loading indicator'; }
+      else if (newNow.length > 0) { accepted = true; acceptReason = 'new tile'; }
     }
     if (!accepted) {
       pushLog('first click not accepted; retry once');
+      await humanSleep(420, 760);
       try { await clickGenerate(cdp); } catch {}
       for (let i = 0; i < 12 && !accepted; i++) {
-        await sleep(500);
+        await humanSleep(430, 720);
         const pr = await probeJob(cdp);
         const newNow = (pr.tiles || []).filter((t) => !baselineIds.has(t.id));
-        if (!pr.pmText || /已加入队列|正在生成/.test(pr.tail || '') || (pr.loading || 0) > 0 || newNow.length > 0) accepted = true;
+        if (!pr.pmText) { accepted = true; acceptReason = 'prompt box cleared'; }
+        else if (/已加入队列|正在生成/.test(pr.tail || '')) { accepted = true; acceptReason = 'queue text'; }
+        else if ((pr.loading || 0) > 0) { accepted = true; acceptReason = 'loading indicator'; }
+        else if (newNow.length > 0) { accepted = true; acceptReason = 'new tile'; }
       }
     }
     if (!accepted) {
       return { ok: false, error: '点击生成按钮后 Flow 没有接受（提示词可能没提交成功）', logs };
     }
+    pushLog('submit accepted: ' + acceptReason);
 
     const expected = Math.max(1, parseInt(String(config.imageCount || 'x1').replace(/[^\d]/g, ''), 10) || 1);
     const waited = await waitGeneration(cdp, baselineIds, expected, pushLog, 300000);
